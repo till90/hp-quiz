@@ -1,0 +1,219 @@
+{
+  "quiz_title": "Harry Potter und die Heiligtümer des Todes – Quiz (30 Fragen)",
+  "language": "de",
+  "version": "1.0",
+  "questions": [
+    {
+      "id": "easy-01",
+      "difficulty": "easy",
+      "question": "Wie heißen die drei Heiligtümer des Todes?",
+      "answers": ["Elderstab, Stein der Auferstehung, Unsichtbarkeitsumhang", "Feuerkelch, Sprechender Hut, Denkarium", "Marauderkarte, Zeitumkehrer, Vielsafttrank"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-02",
+      "difficulty": "easy",
+      "question": "Welche Schule besuchen Harry, Ron und Hermine in Band 7 nicht mehr regulär?",
+      "answers": ["Hogwarts", "Beauxbatons", "Durmstrang"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-03",
+      "difficulty": "easy",
+      "question": "Wie heißt das Schwert, das für das Zerstören von Horkruxen wichtig ist?",
+      "answers": ["Schwert von Gryffindor", "Schwert von Slytherin", "Schwert von Merlin"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-04",
+      "difficulty": "easy",
+      "question": "Wie heißt die Bank der Zauberer, in die die Gruppe einbricht?",
+      "answers": ["Gringotts", "Winkelgasse-Bank", "Askaban-Tresor"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-05",
+      "difficulty": "easy",
+      "question": "Wie heißt Voldemorts Schlange?",
+      "answers": ["Nagini", "Aragog", "Seidenschnabel"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-06",
+      "difficulty": "easy",
+      "question": "Wie heißt der Zauber, mit dem man Apparieren kann?",
+      "answers": ["Apparieren (Apparition)", "Lumos", "Alohomora"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-07",
+      "difficulty": "easy",
+      "question": "Wie heißt der Kobold, der Harry, Ron und Hermine beim Gringotts-Plan hilft?",
+      "answers": ["Griphook", "Bogrod", "Ragnok"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-08",
+      "difficulty": "easy",
+      "question": "Wie heißt der sprechende Hauself, der die Gruppe oft unterstützt?",
+      "answers": ["Dobby", "Kreacher", "Winky"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-09",
+      "difficulty": "easy",
+      "question": "Wie heißt die Schwester von Ron, die auch kämpft?",
+      "answers": ["Ginny", "Molly", "Luna"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-10",
+      "difficulty": "easy",
+      "question": "Wie heißt der Mann, der im Ministerium Zaubereiminister ist (zu Beginn/unter der Kontrolle der Todesser)?",
+      "answers": ["Rufus Scrimgeour", "Cornelius Fudge", "Kingsley Shacklebolt"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "medium-01",
+      "difficulty": "medium",
+      "question": "Welche Hochzeit findet früh in Band 7 statt?",
+      "answers": ["Bill Weasley und Fleur Delacour", "Ron Weasley und Hermine Granger", "Harry Potter und Ginny Weasley"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-02",
+      "difficulty": "medium",
+      "question": "Welche Schutzsphäre/Verzauberung wird um das Haus der Weasleys oft erwähnt?",
+      "answers": ["Schutzzauber/Warnzauber (z. B. Fidelius-ähnliche Maßnahmen)", "Wolfsbannzauber", "Dunkelmal-Siegel"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-03",
+      "difficulty": "medium",
+      "question": "Wohin wird die Gruppe nach der Flucht aus dem Ministerium zunächst geführt?",
+      "answers": ["In den Grimmauldplatz 12", "Nach Hogsmeade", "In die Kammer des Schreckens"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-04",
+      "difficulty": "medium",
+      "question": "Was ist das „Locket“ (Medaillon), das sie lange mit sich tragen?",
+      "answers": ["Ein Horkrux", "Ein Portschlüssel", "Ein Denkarium"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-05",
+      "difficulty": "medium",
+      "question": "Welche Kreaturen bewachen wichtige Teile von Gringotts (im Kontext des Einbruchs)?",
+      "answers": ["Drachen (u. a. ein gefangener Drache)", "Dementoren", "Zentauren"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-06",
+      "difficulty": "medium",
+      "question": "Wo finden Harry und Hermine das Schwert von Gryffindor, bevor Ron zurückkehrt?",
+      "answers": ["In einem zugefrorenen Waldsee", "Im Raum der Wünsche", "Im Büro von Snape"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-07",
+      "difficulty": "medium",
+      "question": "Wie zerstört Ron das Medaillon-Horkrux schließlich?",
+      "answers": ["Mit dem Schwert von Gryffindor", "Mit dem Elderstab", "Mit Basiliskenzähnen aus Gringotts"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-08",
+      "difficulty": "medium",
+      "question": "Wie heißt der Ort, an dem das Trio zeitweise Unterschlupf findet und die Geschichte der Heiligtümer erfährt?",
+      "answers": ["Haus der Lovegoods", "Fuchsbau", "Ligusterweg 4"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-09",
+      "difficulty": "medium",
+      "question": "Welche Figur führt die Widerstandsbewegung in Hogwarts als „Lehrer“ gegen Snape/Carrow-Umfeld an?",
+      "answers": ["Neville Longbottom", "Draco Malfoy", "Gilderoy Lockhart"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-10",
+      "difficulty": "medium",
+      "question": "Welcher Ort in Hogwarts wird als Zuflucht und Versteck für viele Schüler genutzt?",
+      "answers": ["Der Raum der Wünsche", "Die Kammer des Schreckens", "Die Eulerei"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "hard-01",
+      "difficulty": "hard",
+      "question": "Welche Horkrux-Komponente wird in Band 7 in der Kammer des Schreckens genutzt, um einen anderen Horkrux zu zerstören?",
+      "answers": ["Basiliskenzähne", "Phönixtränen", "Alraunenwurzeln"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-02",
+      "difficulty": "hard",
+      "question": "Welche Person tötet Dobby?",
+      "answers": ["Bellatrix Lestrange", "Lucius Malfoy", "Severus Snape"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-03",
+      "difficulty": "hard",
+      "question": "Wie heißt das Gefängnis/der Ort, an dem Luna Lovegood (u. a.) festgehalten wird, bevor sie befreit wird?",
+      "answers": ["Das Anwesen der Malfoys", "Askaban", "Nurmengard"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-04",
+      "difficulty": "hard",
+      "question": "Welche Person führt Harry, Ron und Hermine (nach der Gefangennahme) zu den Malfoys, weil er sie erkennt?",
+      "answers": ["Fenrir Greyback", "Peter Pettigrew", "Barty Crouch Jr."],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-05",
+      "difficulty": "hard",
+      "question": "Welche Person tötet Voldemort am Ende tatsächlich (entscheidender Treffer)?",
+      "answers": ["Harry Potter", "Neville Longbottom", "Minerva McGonagall"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-06",
+      "difficulty": "hard",
+      "question": "Warum „kehrt“ der Todesfluch auf Voldemort zurück?",
+      "answers": ["Der Elderstab ist ihm nicht loyal und der Zauber prallt zurück", "Harry benutzt einen Spiegelzauber", "Voldemort trifft sein eigenes Dunkles Mal"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-07",
+      "difficulty": "hard",
+      "question": "Wer tötet Nagini?",
+      "answers": ["Neville Longbottom", "Ron Weasley", "Severus Snape"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-08",
+      "difficulty": "hard",
+      "question": "Welche Person stirbt durch Nagini und hinterlässt Harry entscheidende Erinnerungen?",
+      "answers": ["Severus Snape", "Remus Lupin", "Sirius Black"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-09",
+      "difficulty": "hard",
+      "question": "Was ist das letzte Horkrux-„Gefäß“, das zerstört werden muss, bevor Voldemort endgültig sterblich ist?",
+      "answers": ["Harry selbst (ein Teil von Voldemorts Seele in ihm)", "Der Elderstab", "Der Sprechende Hut"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-10",
+      "difficulty": "hard",
+      "question": "Welcher Gegenstand entpuppt sich als Stein der Auferstehung?",
+      "answers": ["Der Goldene Schnatz, den Harry von Dumbledore bekommen hat", "Der Feuerkelch", "Das Tagebuch von Tom Riddle"],
+      "correct_index": 0
+    }
+  ]
+}

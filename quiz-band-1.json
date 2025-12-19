@@ -1,0 +1,219 @@
+{
+  "quiz_title": "Harry Potter und der Stein der Weisen – Quiz (30 Fragen)",
+  "language": "de",
+  "version": "1.0",
+  "questions": [
+    {
+      "id": "easy-01",
+      "difficulty": "easy",
+      "question": "Wie heißt Harry Potters Eule?",
+      "answers": ["Hedwig", "Krummbein", "Fawkes"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-02",
+      "difficulty": "easy",
+      "question": "Von welchem Bahnsteig fährt der Hogwarts-Express ab?",
+      "answers": ["Gleis 9 3/4", "Gleis 10", "Gleis 7 1/2"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-03",
+      "difficulty": "easy",
+      "question": "Wie heißt die Zauberschule, die Harry besucht?",
+      "answers": ["Hogwarts", "Beauxbatons", "Durmstrang"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-04",
+      "difficulty": "easy",
+      "question": "Wie heißt der Schulleiter von Hogwarts in Band 1?",
+      "answers": ["Albus Dumbledore", "Severus Snape", "Minerva McGonagall"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-05",
+      "difficulty": "easy",
+      "question": "Wie heißt Harrys bester Freund aus der Familie Weasley?",
+      "answers": ["Ron", "Percy", "Charlie"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-06",
+      "difficulty": "easy",
+      "question": "Wie heißt Rons Ratte?",
+      "answers": ["Krätze", "Hedwig", "Seidenschnabel"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-07",
+      "difficulty": "easy",
+      "question": "Wie heißt das Spiel auf Besen in der Zaubererwelt?",
+      "answers": ["Quidditch", "Krocket", "Feuerball"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-08",
+      "difficulty": "easy",
+      "question": "Wie heißt der Wildhüter, der Harry zum ersten Mal trifft?",
+      "answers": ["Hagrid", "Filch", "Lockhart"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-09",
+      "difficulty": "easy",
+      "question": "Was bringt Hagrid Harry zum 11. Geburtstag?",
+      "answers": ["Einen Geburtstagskuchen", "Einen Zauberstab", "Einen Besen"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-10",
+      "difficulty": "easy",
+      "question": "Wie heißt die Familie, bei der Harry aufwächst?",
+      "answers": ["Dursley", "Weasley", "Malfoy"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "medium-01",
+      "difficulty": "medium",
+      "question": "Wie heißt Harrys erster eigener Besen in Hogwarts?",
+      "answers": ["Nimbus 2000", "Feuerblitz", "Cleansweep 7"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-02",
+      "difficulty": "medium",
+      "question": "Welches Fach unterrichtet Professor Snape in Band 1?",
+      "answers": ["Zaubertränke", "Verwandlung", "Astronomie"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-03",
+      "difficulty": "medium",
+      "question": "Wie heißt der dreiköpfige Hund, der eine Falltür bewacht?",
+      "answers": ["Flauschig", "Norbert", "Seidenschnabel"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-04",
+      "difficulty": "medium",
+      "question": "Was sieht Harry im Spiegel Nerhegeb?",
+      "answers": ["Seine Eltern und Familie", "Sich als Quidditch-Profi", "Den Sprechenden Hut"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-05",
+      "difficulty": "medium",
+      "question": "Wie heißt der Hausgeist von Gryffindor?",
+      "answers": ["Der fast kopflose Nick", "Die Graue Dame", "Der Blutige Baron"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-06",
+      "difficulty": "medium",
+      "question": "Welche Pflanze hält Harry, Ron und Hermine gefangen, als sie durch die Falltür fallen?",
+      "answers": ["Teufelsschlinge", "Peitschende Weide", "Mimbulus mimbletonia"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-07",
+      "difficulty": "medium",
+      "question": "Wer lässt an Halloween den Troll ins Schloss, um abzulenken?",
+      "answers": ["Professor Quirrell", "Professor McGonagall", "Hagrid"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-08",
+      "difficulty": "medium",
+      "question": "Welche Bank verwahrt das Gold der Zaubererwelt in London?",
+      "answers": ["Gringotts", "Ollivanders", "Eeylops Eulenkaufhaus"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-09",
+      "difficulty": "medium",
+      "question": "Wer ist Nicolas Flamel in Bezug auf den Stein der Weisen?",
+      "answers": ["Der Erschaffer des Steins", "Der Kapitän der Gryffindor-Mannschaft", "Der Hauslehrer von Harry"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-10",
+      "difficulty": "medium",
+      "question": "Welches magische Wesen wird im Verbotenen Wald angegriffen (und später tot gefunden)?",
+      "answers": ["Ein Einhorn", "Ein Hippogreif", "Ein Basilisk"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "hard-01",
+      "difficulty": "hard",
+      "question": "Welche Tresornummer in Gringotts wurde für den Stein der Weisen genannt?",
+      "answers": ["713", "394", "999"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-02",
+      "difficulty": "hard",
+      "question": "Was ist das Wort „Nerhegeb“, rückwärts gelesen?",
+      "answers": ["Begehren", "Ergeben", "Begeben"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-03",
+      "difficulty": "hard",
+      "question": "Wie heißt der Zentaur, der Harry im Verbotenen Wald hilft?",
+      "answers": ["Firenze", "Ronan", "Bane"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-04",
+      "difficulty": "hard",
+      "question": "Welches Produkt kann mithilfe des Steins der Weisen hergestellt werden?",
+      "answers": ["Das Elixier des Lebens", "Vielsafttrank", "Felix Felicis"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-05",
+      "difficulty": "hard",
+      "question": "Wer schenkt Harry zu Weihnachten (anonym) den Unsichtbarkeitsumhang?",
+      "answers": ["Albus Dumbledore", "Rubeus Hagrid", "Severus Snape"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-06",
+      "difficulty": "hard",
+      "question": "Wie lautet der volle Name von Professor Quirrell?",
+      "answers": ["Quirinus Quirrell", "Cornelius Quirrell", "Quintus Quirrell"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-07",
+      "difficulty": "hard",
+      "question": "Welche Prüfung folgt (im Buch) unmittelbar nach der Teufelsschlinge?",
+      "answers": ["Fliegende Schlüssel", "Der Irrwicht", "Der Trimagische Pokal"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-08",
+      "difficulty": "hard",
+      "question": "Warum erleidet Quirrell Schmerzen/Verbrennungen, wenn er Harry berührt?",
+      "answers": ["Wegen des Schutzes durch Lilys Opfer", "Wegen eines Fluchs von Snape", "Wegen Harrys Zauberstabkern"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-09",
+      "difficulty": "hard",
+      "question": "Wie viele Zusatzpunkte gibt Dumbledore am Ende Neville, was Gryffindor den Hauspokal sichert?",
+      "answers": ["10", "5", "20"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-10",
+      "difficulty": "hard",
+      "question": "Welcher Professor wird (im Buch) mit dem Rätsel der Tränke und Flammen vor dem Stein in Verbindung gebracht?",
+      "answers": ["Severus Snape", "Pomona Sprout", "Filius Flitwick"],
+      "correct_index": 0
+    }
+  ]
+}

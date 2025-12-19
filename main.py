@@ -1,0 +1,1581 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+import hashlib
+import json
+import os
+import random
+import re
+import time
+import uuid
+from typing import Any, Dict, List, Tuple
+
+from flask import Flask, jsonify, render_template_string, request
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+
+# ------------------------------------------------------------
+# 0) META / LINKS
+# ------------------------------------------------------------
+
+LANDING_URL = "https://data-tales.dev/"
+
+PAW_QUIZ_URL = "https://paw-quiz.data-tales.dev/"
+
+SERVICE_META = {
+    "service_name_slug": "hp-quiz",
+    "page_title": "Harry Potter – Quiz",
+    "page_h1": "Harry Potter Quiz",
+    "page_subtitle": "7 Levels (Band 1–7). 30 Fragen pro Level. Nutze Zauber, baue Streaks auf, knacke Highscores.",
+}
+
+# ------------------------------------------------------------
+# 1) VALIDATION / HELPERS
+# ------------------------------------------------------------
+
+LEVEL_MIN = 1
+LEVEL_MAX = 7
+QUESTIONS_PER_LEVEL = 30
+DIFFS = ("easy", "medium", "hard")
+
+TOKEN_RE = re.compile(r"^[A-Za-z0-9._-]{20,6000}$")
+CHOICE_RE = re.compile(r"^opt-[0-2]$")
+QUIZ_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+class QuizDataError(Exception):
+    pass
+
+
+def _json_error(message: str, status: int = 400):
+    return jsonify({"ok": False, "error": message}), status
+
+
+def _safe_int(v: Any, default: int = 0) -> int:
+    try:
+        return int(v)
+    except Exception:
+        return default
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _derive_secret_from_quiz_bytes(all_bytes: bytes) -> str:
+    env_secret = (os.getenv("APP_SECRET") or "").strip()
+    if env_secret:
+        return env_secret
+    return _sha256_bytes(all_bytes) or "hp-quiz-fallback-secret"
+
+
+def _make_serializer(secret: str) -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(secret_key=secret, salt="hp-quiz-v1")
+
+
+def _token_dumps(s: URLSafeTimedSerializer, kind: str, payload: Dict[str, Any]) -> str:
+    obj = {"k": kind, "p": payload}
+    return s.dumps(obj)
+
+
+def _token_loads(s: URLSafeTimedSerializer, token: str, kind: str, max_age_s: int = 6 * 60 * 60) -> Dict[str, Any]:
+    if not isinstance(token, str) or not TOKEN_RE.match(token):
+        raise QuizDataError("Ungültiges Token-Format.")
+    obj = s.loads(token, max_age=max_age_s)
+    if not isinstance(obj, dict) or obj.get("k") != kind or not isinstance(obj.get("p"), dict):
+        raise QuizDataError("Ungültiges Token.")
+    return obj["p"]
+
+
+def _validate_level(level: Any) -> int:
+    lv = _safe_int(level, 0)
+    if lv < LEVEL_MIN or lv > LEVEL_MAX:
+        raise QuizDataError("Level muss zwischen 1 und 7 liegen.")
+    return lv
+
+
+def _shuffle_perm(n: int) -> List[int]:
+    perm = list(range(n))
+    random.shuffle(perm)
+    return perm
+
+
+# ------------------------------------------------------------
+# 2) QUIZ DATA LOADING
+# ------------------------------------------------------------
+
+def _load_level_file(path: str, level: int) -> Tuple[Dict[str, Any], bytes]:
+    try:
+        raw = open(path, "rb").read()
+    except FileNotFoundError as e:
+        raise QuizDataError(f"Quiz-Datei fehlt: {os.path.basename(path)}") from e
+    except Exception as e:
+        raise QuizDataError(f"Quiz-Datei kann nicht gelesen werden: {os.path.basename(path)}") from e
+
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except Exception as e:
+        raise QuizDataError(f"Quiz-Datei ist kein gültiges JSON: {os.path.basename(path)}") from e
+
+    if not isinstance(data, dict):
+        raise QuizDataError(f"Ungültiges Format in {os.path.basename(path)} (Root muss Objekt sein).")
+
+    title = data.get("quiz_title")
+    questions = data.get("questions")
+    if not isinstance(title, str) or not title.strip():
+        raise QuizDataError(f"quiz_title fehlt/ungültig in {os.path.basename(path)}.")
+    if not isinstance(questions, list):
+        raise QuizDataError(f"questions fehlt/ungültig in {os.path.basename(path)}.")
+    if len(questions) != QUESTIONS_PER_LEVEL:
+        raise QuizDataError(f"{os.path.basename(path)} muss genau 30 Fragen enthalten (hat {len(questions)}).")
+
+    norm_qs: List[Dict[str, Any]] = []
+    counts = {d: 0 for d in DIFFS}
+
+    for idx, q in enumerate(questions):
+        if not isinstance(q, dict):
+            raise QuizDataError(f"Frage #{idx+1} in {os.path.basename(path)} ist kein Objekt.")
+        qid = q.get("id")
+        diff = q.get("difficulty")
+        text = q.get("question")
+        answers = q.get("answers")
+        cidx = q.get("correct_index")
+
+        if not isinstance(qid, str) or not qid.strip():
+            raise QuizDataError(f"Frage #{idx+1} in {os.path.basename(path)}: id fehlt/ungültig.")
+        if not QUIZ_ID_RE.match(qid.strip().replace("-", "_")):
+            # tolerant: we keep it but do not trust it for security
+            pass
+
+        if diff not in DIFFS:
+            raise QuizDataError(f"Frage {qid}: difficulty muss easy|medium|hard sein.")
+        if not isinstance(text, str) or not text.strip():
+            raise QuizDataError(f"Frage {qid}: question fehlt/ungültig.")
+        if not isinstance(answers, list) or len(answers) != 3 or not all(isinstance(a, str) and a.strip() for a in answers):
+            raise QuizDataError(f"Frage {qid}: answers muss Liste mit genau 3 Strings sein.")
+        if not isinstance(cidx, int) or cidx < 0 or cidx > 2:
+            raise QuizDataError(f"Frage {qid}: correct_index muss 0..2 sein.")
+
+        counts[diff] += 1
+        norm_qs.append(
+            {
+                "qid": qid.strip(),
+                "difficulty": diff,
+                "question": text.strip(),
+                "answers": [a.strip() for a in answers],
+                "correct_index": cidx,
+            }
+        )
+
+    for d in DIFFS:
+        if counts[d] != 10:
+            raise QuizDataError(
+                f"{os.path.basename(path)} muss je 10 Fragen pro Schwierigkeit enthalten "
+                f"(easy={counts['easy']}, medium={counts['medium']}, hard={counts['hard']})."
+            )
+
+    return {"level": level, "title": title.strip(), "questions": norm_qs}, raw
+
+
+def load_all_quizzes() -> Tuple[List[Dict[str, Any]], str]:
+    quiz_dir = os.getenv("QUIZ_DIR") or os.path.dirname(os.path.abspath(__file__))
+    all_levels: List[Dict[str, Any]] = []
+    all_bytes = b""
+
+    for lv in range(1, 8):
+        path = os.path.join(quiz_dir, f"quiz-band-{lv}.json")
+        level_data, raw = _load_level_file(path, lv)
+        all_levels.append(level_data)
+        all_bytes += raw + b"\n"
+
+    secret = _derive_secret_from_quiz_bytes(all_bytes)
+    return all_levels, secret
+
+
+# ------------------------------------------------------------
+# 3) APP
+# ------------------------------------------------------------
+
+app = Flask(__name__)
+
+QUIZ_LEVELS: List[Dict[str, Any]] = []
+QUIZ_ERROR: str = ""
+SERIALIZER: URLSafeTimedSerializer = _make_serializer(os.getenv("APP_SECRET", "hp-quiz-init"))
+
+try:
+    QUIZ_LEVELS, _secret = load_all_quizzes()
+    SERIALIZER = _make_serializer(_secret)
+except Exception as e:
+    QUIZ_ERROR = str(e).strip() or "Unbekannter Fehler beim Laden der Quizdaten."
+
+
+def _state_from_run(runp: Dict[str, Any]) -> Dict[str, Any]:
+    spells = runp.get("spells") or {}
+    return {
+        "level": runp.get("lvl"),
+        "pos": runp.get("pos"),
+        "total": QUESTIONS_PER_LEVEL,
+        "score": runp.get("score"),
+        "streak": runp.get("streak"),
+        "best_streak": runp.get("best"),
+        "spells": {
+            "remove_wrong": spells.get("rw", 0),
+            "shake_correct": spells.get("sc", 0),
+        },
+    }
+
+
+def _make_question_payload(runp: Dict[str, Any]) -> Dict[str, Any]:
+    lvl = runp["lvl"]
+    pos = runp["pos"]
+    order = runp["order"]
+    q_idx = order[pos]
+    q = QUIZ_LEVELS[lvl - 1]["questions"][q_idx]
+
+    perm = _shuffle_perm(3)  # always shuffle answers
+    options = [{"id": f"opt-{j}", "text": q["answers"][perm[j]]} for j in range(3)]
+    qpayload = {
+        "rid": runp["rid"],
+        "lvl": lvl,
+        "pos": pos,
+        "q_idx": q_idx,
+        "perm": perm,
+        "cidx": q["correct_index"],
+    }
+    qid = _token_dumps(SERIALIZER, "qid", qpayload)
+    return {
+        "qid": qid,
+        "idx": pos + 1,
+        "difficulty": q["difficulty"],
+        "text": q["question"],
+        "options": options,
+    }
+
+
+def _compute_correct_id(qp: Dict[str, Any]) -> str:
+    perm = qp["perm"]
+    cidx = qp["cidx"]
+    j = perm.index(cidx)
+    return f"opt-{j}"
+
+
+def _validate_run_and_qid(run_token: str, qid: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    try:
+        runp = _token_loads(SERIALIZER, run_token, "run")
+        qp = _token_loads(SERIALIZER, qid, "qid")
+    except SignatureExpired as e:
+        raise QuizDataError("Token ist abgelaufen. Bitte starte das Level neu.") from e
+    except BadSignature as e:
+        raise QuizDataError("Token ist ungültig. Bitte starte das Level neu.") from e
+
+    needed = ("rid", "lvl", "order", "pos", "score", "streak", "best", "spells", "correct_n", "t0", "cur")
+    for k in needed:
+        if k not in runp:
+            raise QuizDataError("Run-Token ist unvollständig. Bitte starte das Level neu.")
+
+    if not isinstance(runp["order"], list) or len(runp["order"]) != QUESTIONS_PER_LEVEL:
+        raise QuizDataError("Run-Token ist ungültig (order).")
+    if runp["pos"] < 0 or runp["pos"] > QUESTIONS_PER_LEVEL:
+        raise QuizDataError("Run-Token ist ungültig (pos).")
+
+    if qp.get("rid") != runp["rid"] or qp.get("lvl") != runp["lvl"] or qp.get("pos") != runp["pos"]:
+        raise QuizDataError("Diese Frage passt nicht zum aktuellen Run.")
+
+    expected_q_idx = runp["order"][runp["pos"]]
+    if qp.get("q_idx") != expected_q_idx:
+        raise QuizDataError("Diese Frage ist nicht die aktuelle Frage des Runs.")
+
+    return runp, qp
+
+
+def _update_run_token(runp: Dict[str, Any]) -> str:
+    runp["pos"] = int(runp["pos"])
+    runp["score"] = int(runp["score"])
+    runp["streak"] = int(runp["streak"])
+    runp["best"] = int(runp["best"])
+    runp["correct_n"] = int(runp["correct_n"])
+    return _token_dumps(SERIALIZER, "run", runp)
+
+
+# ------------------------------------------------------------
+# 4) ROUTES
+# ------------------------------------------------------------
+
+@app.get("/")
+def index():
+    html = r"""
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#0b0f19"/>
+  <title>{{ page_title }}</title>
+  <style>
+  :root{
+    --bg: #0b0f19;
+    --bg2:#0f172a;
+    --card:#111a2e;
+    --text:#e6eaf2;
+    --muted:#a8b3cf;
+    --border: rgba(255,255,255,.10);
+    --shadow: 0 18px 60px rgba(0,0,0,.35);
+    --primary:#6ea8fe;
+    --primary2:#8bd4ff;
+    --focus: rgba(110,168,254,.45);
+    --radius: 18px;
+    --container: 1100px;
+    --gap: 18px;
+    --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+  }
+  [data-theme="light"]{
+    --bg:#f6f7fb;
+    --bg2:#ffffff;
+    --card:#ffffff;
+    --text:#111827;
+    --muted:#4b5563;
+    --border: rgba(17,24,39,.12);
+    --shadow: 0 18px 60px rgba(17,24,39,.10);
+    --primary:#2563eb;
+    --primary2:#0ea5e9;
+    --focus: rgba(37,99,235,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--font);
+    background: radial-gradient(1200px 800px at 20% -10%, rgba(110,168,254,.25), transparent 55%),
+                radial-gradient(1000px 700px at 110% 10%, rgba(139,212,255,.20), transparent 55%),
+                linear-gradient(180deg, var(--bg), var(--bg2));
+    color:var(--text);
+  }
+  .container{max-width:var(--container); margin:0 auto; padding:0 18px;}
+  .skip-link{
+    position:absolute; left:-999px; top:10px;
+    background:var(--card); color:var(--text);
+    padding:10px 12px; border-radius:10px;
+    border:1px solid var(--border);
+  }
+  .skip-link:focus{left:10px; outline:2px solid var(--focus)}
+  .site-header{
+    position:sticky; top:0; z-index:20;
+    backdrop-filter: blur(10px);
+    background: rgba(10, 14, 24, .55);
+    border-bottom:1px solid var(--border);
+  }
+  [data-theme="light"] .site-header{ background: rgba(246,247,251,.75); }
+  .header-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 0; gap:14px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text); font-weight:700}
+  .brand-mark{
+    width:14px; height:14px; border-radius:6px;
+    background: linear-gradient(135deg, var(--primary), var(--primary2));
+    box-shadow: 0 10px 25px rgba(110,168,254,.25);
+  }
+  .nav{display:flex; gap:16px; flex-wrap:wrap}
+  .nav a{color:var(--muted); text-decoration:none; font-weight:600}
+  .nav a:hover{color:var(--text)}
+  .header-actions{display:flex; gap:10px; align-items:center}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    gap:8px;
+    padding:10px 14px;
+    border-radius:12px;
+    border:1px solid transparent;
+    text-decoration:none;
+    font-weight:700;
+    color:var(--text);
+    background: transparent;
+    cursor:pointer;
+    user-select:none;
+  }
+  .btn:focus{outline:2px solid var(--focus); outline-offset:2px}
+  .btn-primary{
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--primary), var(--primary2));
+    color: #0b0f19;
+  }
+  [data-theme="light"] .btn-primary{ color:#ffffff; }
+  .btn-secondary{ background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.02); }
+  [data-theme="light"] .btn-secondary{ background: rgba(17,24,39,.04); border-color: rgba(17,24,39,.04); }
+  .btn-ghost{ background: transparent; border-color: rgba(255,255,255,.10); }
+  [data-theme="light"] .btn-ghost{ border-color: rgba(17,24,39,.12); }
+  .btn:hover{transform: translateY(-1px)}
+  .btn:active{transform:none}
+  .sr-only{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0,0,0,0); border:0;
+  }
+
+  /* --- Quiz --- */
+  main{padding:28px 0 54px;}
+  .hero{ padding: 10px 0 16px; }
+  .kicker{
+    margin:0 0 10px;
+    display:inline-block;
+    font-weight:800;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-size:12px;
+  }
+  h1{margin:0 0 10px; font-size:38px; line-height:1.1}
+  @media (max-width: 520px){ h1{font-size:32px} }
+  .lead{margin:0; color:var(--muted); font-size:15px; line-height:1.6}
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--gap);
+    margin-top: 18px;
+  }
+  @media (max-width: 980px){ .grid{grid-template-columns: repeat(2, 1fr)} }
+  @media (max-width: 640px){ .grid{grid-template-columns: 1fr} }
+
+  .card{
+    border:1px solid var(--border);
+    border-radius: var(--radius);
+    background: rgba(255,255,255,.04);
+    padding:16px;
+    box-shadow: var(--shadow);
+    transition: transform .12s ease, border-color .12s ease;
+  }
+  [data-theme="light"] .card{ background: rgba(255,255,255,.92); }
+  .card:hover{ transform: translateY(-2px); border-color: rgba(110,168,254,.35); }
+  .card-title{font-weight:900; font-size:16px; margin:0 0 8px}
+  .card-desc{color:var(--muted); margin:0 0 12px; line-height:1.55}
+
+  .level-card{ display:flex; flex-direction:column; gap:12px; }
+  .level-meta{
+    display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    color: var(--muted); font-weight: 750; font-size: 12px;
+  }
+  .pill{
+    border:1px solid var(--border);
+    background: rgba(255,255,255,.04);
+    border-radius:999px;
+    padding:6px 10px;
+    font-weight:850;
+    color: var(--muted);
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  [data-theme="light"] .pill{ background: rgba(17,24,39,.03); }
+  .lock{ opacity:.9; font-weight:900; }
+  .level-btn{ width:100%; }
+  .level-btn[disabled]{ opacity:.6; cursor:not-allowed; transform:none; }
+
+  .quiz-wrap{ display:none; margin-top: 18px; }
+  .quiz-grid{ display:grid; grid-template-columns: 1fr; gap: var(--gap); }
+  .quiz-card{ position:relative; overflow:hidden; }
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .stats{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .badge{
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:6px 10px;
+    background: rgba(255,255,255,.03);
+    color: var(--muted);
+    font-weight: 850;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  [data-theme="light"] .badge{ background: rgba(17,24,39,.02); }
+
+  .progress{
+    height: 12px;
+    border-radius: 999px;
+    border:1px solid var(--border);
+    background: rgba(255,255,255,.03);
+    overflow:hidden;
+  }
+  [data-theme="light"] .progress{ background: rgba(17,24,39,.02); }
+  .progress > div{
+    height:100%;
+    width:0%;
+    background: linear-gradient(135deg, var(--primary), var(--primary2));
+  }
+
+  .question{
+    margin-top: 12px;
+    font-weight: 900;
+    font-size: 18px;
+    line-height: 1.45;
+  }
+
+  .options{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .option-btn{
+    width:100%;
+    justify-content:flex-start;
+    text-align:left;
+    border-color: rgba(255,255,255,.10);
+    background: rgba(255,255,255,.03);
+    font-weight: 850;
+    transition: opacity .22s ease, transform .22s ease;
+  }
+  [data-theme="light"] .option-btn{
+    border-color: rgba(17,24,39,.12);
+    background: rgba(17,24,39,.02);
+  }
+  .option-btn[disabled]{ cursor:not-allowed; transform:none; opacity:.75; }
+  .option-btn.dim{ opacity:.45; }
+  .option-btn.correct{
+    border-color: rgba(34,197,94,.55);
+    box-shadow: 0 0 0 3px rgba(34,197,94,.15);
+  }
+  .option-btn.wrong{
+    border-color: rgba(239,68,68,.55);
+    box-shadow: 0 0 0 3px rgba(239,68,68,.15);
+  }
+  .option-btn.fade-out{
+    opacity:0;
+    transform: translateY(6px) scale(.99);
+  }
+
+  .spellbar{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    margin-top: 12px;
+  }
+  .chip{
+    padding:8px 10px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background: rgba(255,255,255,.04);
+    color: var(--muted);
+    font-weight:850;
+    cursor:pointer;
+    user-select:none;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  [data-theme="light"] .chip{ background: rgba(17,24,39,.03); }
+  .chip[disabled]{ opacity:.5; cursor:not-allowed; }
+  .chip strong{ color: var(--text); }
+
+  .actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top: 14px; }
+
+  /* shake animation for correct option */
+  @keyframes shake {
+    0%{ transform: translateX(0) }
+    15%{ transform: translateX(-6px) }
+    30%{ transform: translateX(6px) }
+    45%{ transform: translateX(-4px) }
+    60%{ transform: translateX(4px) }
+    75%{ transform: translateX(-2px) }
+    100%{ transform: translateX(0) }
+  }
+  .shake{ animation: shake 700ms ease-in-out; }
+
+  /* toast */
+  .toast{
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    max-width: min(420px, calc(100vw - 32px));
+    z-index: 80;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    pointer-events:none;
+  }
+  .toast .t{
+    pointer-events:none;
+    border:1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(17, 26, 46, .92);
+    backdrop-filter: blur(10px);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    padding: 12px 14px;
+    font-weight: 850;
+  }
+  [data-theme="light"] .toast .t{ background: rgba(255,255,255,.96); }
+  .toast .t small{
+    display:block;
+    margin-top:6px;
+    color: var(--muted);
+    font-weight: 750;
+  }
+
+  /* confetti (CSS-only overlay) */
+  .confetti::before,
+  .confetti::after{
+    content:"";
+    position:absolute;
+    inset:-40px;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(110,168,254,.9) 0 3px, transparent 4px),
+      radial-gradient(circle at 25% 40%, rgba(139,212,255,.9) 0 3px, transparent 4px),
+      radial-gradient(circle at 40% 22%, rgba(110,168,254,.9) 0 3px, transparent 4px),
+      radial-gradient(circle at 62% 30%, rgba(139,212,255,.9) 0 3px, transparent 4px),
+      radial-gradient(circle at 78% 18%, rgba(110,168,254,.9) 0 3px, transparent 4px),
+      radial-gradient(circle at 88% 42%, rgba(139,212,255,.9) 0 3px, transparent 4px);
+    opacity: 0;
+    animation: confetti 900ms ease-out forwards;
+    pointer-events:none;
+  }
+  @keyframes confetti{
+    0%{ opacity: 0; transform: translateY(-10px) scale(1); }
+    20%{ opacity: .85; }
+    100%{ opacity: 0; transform: translateY(60px) scale(1.02); }
+  }
+
+  /* --- 3-2-1 / Verdict Overlay --- */
+  .answer-overlay{
+    position:fixed;
+    inset:0;
+    z-index:120;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: rgba(11, 15, 25, .72);
+    backdrop-filter: blur(10px);
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .18s ease;
+  }
+  [data-theme="light"] .answer-overlay{
+    background: rgba(246,247,251,.72);
+  }
+  .answer-overlay.show{
+    opacity:1;
+    pointer-events:auto;
+  }
+  .overlay-label{
+    border:1px solid var(--border);
+    border-radius: 24px;
+    background: rgba(17, 26, 46, .78);
+    box-shadow: var(--shadow);
+    padding: 18px 22px;
+    text-align:center;
+    font-weight: 1000;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    font-size: clamp(56px, 10vw, 120px);
+    line-height: 1.0;
+    color: var(--text);
+  }
+  [data-theme="light"] .overlay-label{
+    background: rgba(255,255,255,.90);
+  }
+  .overlay-label.ok{
+    border-color: rgba(34,197,94,.50);
+    box-shadow: 0 0 0 8px rgba(34,197,94,.10), var(--shadow);
+  }
+  .overlay-label.bad{
+    border-color: rgba(239,68,68,.50);
+    box-shadow: 0 0 0 8px rgba(239,68,68,.10), var(--shadow);
+  }
+  @keyframes pop {
+    0%{ transform: scale(.92); opacity: .0; }
+    50%{ transform: scale(1.05); opacity: 1; }
+    100%{ transform: scale(1.00); opacity: 1; }
+  }
+  .overlay-label.pop{ animation: pop .48s ease; }
+
+  .error-banner{ margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ landing_url }}" aria-label="Landing">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">data-tales</span>
+      </a>
+
+      <nav class="nav" aria-label="Hauptnavigation">
+
+        <a href="{{ paw_quiz_url }}">Paw Patrole Quiz</a>
+        <a href="/" aria-current="page">Harry Potter – Quiz</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary" href="{{ landing_url }}#contact">Kontakt</a>
+        <button class="btn btn-ghost" id="themeToggle" type="button" aria-label="Theme umschalten">
+          <span aria-hidden="true" id="themeIcon">☾</span>
+          <span class="sr-only">Theme umschalten</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container">
+        <span class="kicker">Quiz Service</span>
+        <h1>{{ page_h1 }}</h1>
+        <p class="lead">{{ page_subtitle }}</p>
+
+        <div id="errorBanner" class="card error-banner" style="display:none;">
+          <div class="card-title">Quiz nicht verfügbar</div>
+          <div class="card-desc" id="errorText"></div>
+        </div>
+
+        <div id="levelWrap">
+          <div class="grid" id="levelGrid"></div>
+        </div>
+
+        <div class="quiz-wrap" id="quizWrap">
+          <div class="quiz-grid">
+            <div class="card quiz-card" id="quizCard">
+              <div class="row">
+                <div class="stats">
+                  <span class="pill">Band <strong id="uiLevel">1</strong></span>
+                  <span class="pill">Score <strong id="uiScore">0</strong></span>
+                  <span class="pill">Streak <strong id="uiStreak">0</strong></span>
+                  <span class="pill">Best <strong id="uiBest">0</strong></span>
+                </div>
+                <div class="badge" id="uiDiff">easy</div>
+              </div>
+
+              <div style="margin-top:12px;">
+                <div class="row" style="align-items:flex-end;">
+                  <div style="color:var(--muted); font-weight:850;">Fortschritt: <span id="uiPos">1</span>/30</div>
+                  <div style="color:var(--muted); font-weight:850;">Multiplikator: <span id="uiMul">x1.0</span></div>
+                </div>
+                <div class="progress" aria-label="Progress">
+                  <div id="uiBar"></div>
+                </div>
+              </div>
+
+              <div class="question" id="uiQuestion">...</div>
+
+              <div class="options" id="uiOptions"></div>
+
+              <div class="spellbar" aria-label="Zauber">
+                <button class="chip" id="spellRemove" type="button">
+                  Zauberstab <span aria-hidden="true">✦</span> <span>(</span><strong id="rwCount">3</strong><span>)</span>
+                </button>
+                <button class="chip" id="spellShake" type="button">
+                  Wahrheitsflackern <span aria-hidden="true">〰</span> <span>(</span><strong id="scCount">2</strong><span>)</span>
+                </button>
+              </div>
+
+              <div class="actions">
+                <button class="btn btn-secondary" id="btnBack" type="button">Level wählen</button>
+                <button class="btn btn-primary" id="btnNext" type="button" style="display:none;">Weiter</button>
+              </div>
+            </div>
+
+            <div class="card" id="resultCard" style="display:none;">
+              <div class="card-title">Run abgeschlossen</div>
+              <p class="card-desc" id="resultText"></p>
+              <div class="actions">
+                <button class="btn btn-secondary" id="btnAgain" type="button">Nochmal (gleiches Level)</button>
+                <button class="btn btn-primary" id="btnNextLevel" type="button">Nächstes Level</button>
+                <button class="btn btn-ghost" id="btnResultBack" type="button">Zur Level-Auswahl</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 3-2-1 / Verdict overlay -->
+  <div class="answer-overlay" id="answerOverlay" aria-hidden="true">
+    <div class="overlay-label" id="overlayLabel">3</div>
+  </div>
+
+<script>
+(() => {
+  // --- Theme Toggle (Landing-like) ---
+  const themeKey = "theme";
+  const root = document.documentElement;
+  const themeToggle = document.getElementById("themeToggle");
+  const themeIcon = document.getElementById("themeIcon");
+
+  function setTheme(mode){
+    if(mode === "light"){
+      root.setAttribute("data-theme","light");
+      themeIcon.textContent = "☀";
+    }else{
+      root.removeAttribute("data-theme");
+      themeIcon.textContent = "☾";
+    }
+    localStorage.setItem(themeKey, mode);
+  }
+  const saved = localStorage.getItem(themeKey) || "dark";
+  setTheme(saved);
+
+  themeToggle.addEventListener("click", () => {
+    const cur = localStorage.getItem(themeKey) || "dark";
+    setTheme(cur === "light" ? "dark" : "light");
+  });
+
+  // --- UI refs ---
+  const errorBanner = document.getElementById("errorBanner");
+  const errorText = document.getElementById("errorText");
+  const levelWrap = document.getElementById("levelWrap");
+  const levelGrid = document.getElementById("levelGrid");
+  const quizWrap = document.getElementById("quizWrap");
+  const quizCard = document.getElementById("quizCard");
+  const resultCard = document.getElementById("resultCard");
+
+  const uiLevel = document.getElementById("uiLevel");
+  const uiScore = document.getElementById("uiScore");
+  const uiStreak = document.getElementById("uiStreak");
+  const uiBest = document.getElementById("uiBest");
+  const uiMul = document.getElementById("uiMul");
+  const uiDiff = document.getElementById("uiDiff");
+  const uiPos = document.getElementById("uiPos");
+  const uiBar = document.getElementById("uiBar");
+  const uiQuestion = document.getElementById("uiQuestion");
+  const uiOptions = document.getElementById("uiOptions");
+
+  const spellRemove = document.getElementById("spellRemove");
+  const spellShake = document.getElementById("spellShake");
+  const rwCount = document.getElementById("rwCount");
+  const scCount = document.getElementById("scCount");
+
+  const btnNext = document.getElementById("btnNext");
+  const btnBack = document.getElementById("btnBack");
+  const btnAgain = document.getElementById("btnAgain");
+  const btnNextLevel = document.getElementById("btnNextLevel");
+  const btnResultBack = document.getElementById("btnResultBack");
+  const resultText = document.getElementById("resultText");
+  const toast = document.getElementById("toast");
+
+  const answerOverlay = document.getElementById("answerOverlay");
+  const overlayLabel = document.getElementById("overlayLabel");
+
+  // --- constants (JS side) ---
+  const CHOICE_RE = /^opt-[0-2]$/;
+
+  // --- local progress ---
+  const PROG_KEY = "hpQuizProgress.v1";
+  function loadProg(){
+    try{
+      const p = JSON.parse(localStorage.getItem(PROG_KEY) || "{}");
+      return {
+        unlockedMax: Math.max(1, Number(p.unlockedMax || 1)),
+        stats: p.stats && typeof p.stats === "object" ? p.stats : {}
+      };
+    }catch(e){
+      return { unlockedMax: 1, stats: {} };
+    }
+  }
+  function saveProg(p){
+    localStorage.setItem(PROG_KEY, JSON.stringify(p));
+  }
+
+  function getStat(level){
+    const p = loadProg();
+    const s = p.stats[String(level)] || {};
+    return {
+      highscore: Number(s.highscore || 0),
+      bestStreak: Number(s.bestStreak || 0),
+      bestAccuracy: Number(s.bestAccuracy || 0)
+    };
+  }
+
+  function setStat(level, patch){
+    const p = loadProg();
+    const k = String(level);
+    p.stats[k] = Object.assign({}, p.stats[k] || {}, patch);
+    saveProg(p);
+  }
+
+  function toastMsg(title, detail=""){
+    const el = document.createElement("div");
+    el.className = "t";
+    el.innerHTML = `${escapeHtml(title)}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}`;
+    toast.appendChild(el);
+    setTimeout(() => { el.remove(); }, 2600);
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+  function overlaySet(text, variant){
+    overlayLabel.textContent = String(text);
+    overlayLabel.classList.remove("ok","bad","pop");
+    if(variant === "ok") overlayLabel.classList.add("ok");
+    if(variant === "bad") overlayLabel.classList.add("bad");
+    // retrigger pop
+    void overlayLabel.offsetWidth;
+    overlayLabel.classList.add("pop");
+  }
+
+  async function playCountdownAndVerdict(isCorrect){
+    answerOverlay.classList.add("show");
+    overlaySet("3", "");
+    await sleep(650);
+    overlaySet("2", "");
+    await sleep(650);
+    overlaySet("1", "");
+    await sleep(650);
+    overlaySet(isCorrect ? "RICHTIG" : "FALSCH", isCorrect ? "ok" : "bad");
+    await sleep(900);
+    answerOverlay.classList.remove("show");
+  }
+
+  function fadeOutAndHideWrong(correctId){
+    const buttons = Array.from(uiOptions.querySelectorAll("button.option-btn"));
+    for(const b of buttons){
+      const id = b.dataset.id;
+      if(id !== correctId){
+        b.classList.add("fade-out");
+        setTimeout(() => { b.style.display = "none"; }, 240);
+      }else{
+        // keep correct visible and stable
+        b.style.display = "inline-flex";
+      }
+    }
+  }
+
+  // --- Game state (client) ---
+  let levels = [];
+  let currentLevel = 1;
+
+  // tokens/state from server
+  let runToken = null;
+  let qidToken = null;
+  let locked = false;
+  let pendingNext = null;
+  let lastCorrectId = null;
+  let removedSet = new Set();
+
+  function multiplierFromStreak(streak){
+    if(streak >= 8) return 2.0;
+    if(streak >= 5) return 1.5;
+    if(streak >= 3) return 1.2;
+    return 1.0;
+  }
+
+  function showError(msg){
+    errorBanner.style.display = "block";
+    errorText.textContent = msg;
+  }
+
+  async function api(method, url, body){
+    const init = { method, headers: {"Content-Type":"application/json"} };
+    if(body) init.body = JSON.stringify(body);
+    const r = await fetch(url, init);
+    const j = await r.json().catch(() => ({ok:false, error:"Antwort ist kein JSON."}));
+    if(!r.ok || !j.ok){
+      const err = j && j.error ? j.error : `HTTP ${r.status}`;
+      throw new Error(err);
+    }
+    return j;
+  }
+
+  function resetQuizUI(){
+    locked = false;
+    pendingNext = null;
+    lastCorrectId = null;
+    removedSet = new Set();
+    uiOptions.innerHTML = "";
+    btnNext.style.display = "none";
+    quizCard.classList.remove("confetti");
+  }
+
+  function renderLevels(){
+    const p = loadProg();
+    levelGrid.innerHTML = "";
+    for(const lv of levels){
+      const isLocked = lv.level > p.unlockedMax;
+      const st = getStat(lv.level);
+      const card = document.createElement("div");
+      card.className = "card level-card";
+
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.textContent = `Band ${lv.level}`;
+
+      const desc = document.createElement("p");
+      desc.className = "card-desc";
+      desc.textContent = lv.title;
+
+      const meta = document.createElement("div");
+      meta.className = "level-meta";
+      meta.innerHTML = `
+        <span class="pill">Highscore <strong>${st.highscore}</strong></span>
+        <span class="pill">Best-Streak <strong>${st.bestStreak}</strong></span>
+        <span class="pill">Best-Acc <strong>${Math.round(st.bestAccuracy*100)}%</strong></span>
+      `;
+
+      const btn = document.createElement("button");
+      btn.className = "btn btn-primary level-btn";
+      btn.type = "button";
+      btn.disabled = isLocked;
+      btn.innerHTML = isLocked ? `<span class="lock">🔒 Gesperrt</span>` : "Starten";
+      btn.addEventListener("click", () => startLevel(lv.level));
+
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(meta);
+      card.appendChild(btn);
+      levelGrid.appendChild(card);
+    }
+  }
+
+  function showLevels(){
+    levelWrap.style.display = "block";
+    quizWrap.style.display = "none";
+    resultCard.style.display = "none";
+  }
+
+  function showQuiz(){
+    levelWrap.style.display = "none";
+    quizWrap.style.display = "block";
+    resultCard.style.display = "none";
+  }
+
+  function showResult(){
+    resultCard.style.display = "block";
+  }
+
+  function updateHUD(state){
+    uiLevel.textContent = state.level;
+    uiScore.textContent = state.score;
+    uiStreak.textContent = state.streak;
+    uiBest.textContent = state.best_streak;
+    rwCount.textContent = state.spells.remove_wrong;
+    scCount.textContent = state.spells.shake_correct;
+
+    const mul = multiplierFromStreak(state.streak);
+    uiMul.textContent = `x${mul.toFixed(1)}`;
+
+    spellRemove.disabled = state.spells.remove_wrong <= 0 || locked;
+    spellShake.disabled = state.spells.shake_correct <= 0 || locked;
+
+    uiPos.textContent = Math.min(state.pos + 1, 30);
+    const pct = Math.max(0, Math.min(100, (state.pos / 30) * 100));
+    uiBar.style.width = `${pct}%`;
+  }
+
+  function renderQuestion(q){
+    resetQuizUI();
+    qidToken = q.qid;
+    uiDiff.textContent = q.difficulty;
+    uiQuestion.textContent = q.text;
+
+    uiOptions.innerHTML = "";
+    for(const opt of q.options){
+      const b = document.createElement("button");
+      b.className = "btn option-btn";
+      b.type = "button";
+      b.dataset.id = opt.id;
+      b.textContent = opt.text;
+      b.addEventListener("click", () => onChoose(opt.id));
+      uiOptions.appendChild(b);
+    }
+  }
+
+  function setOptionState({correctId, chosenId}){
+    const buttons = Array.from(uiOptions.querySelectorAll("button.option-btn"));
+    for(const b of buttons){
+      b.disabled = true;
+      const id = b.dataset.id;
+      const base = b.textContent;
+      if(id === correctId){
+        b.classList.add("correct");
+        b.classList.remove("wrong", "dim");
+        b.textContent = `${base} ✓`;
+      }else if(id === chosenId){
+        b.classList.add("wrong");
+        b.classList.remove("correct", "dim");
+        b.textContent = `${base} ✕`;
+      }else{
+        b.classList.add("dim");
+        b.classList.remove("correct", "wrong");
+      }
+    }
+  }
+
+  function disableOption(id){
+    const b = uiOptions.querySelector(`button.option-btn[data-id="${CSS.escape(id)}"]`);
+    if(b){
+      b.disabled = true;
+      b.classList.add("dim");
+      b.style.display = "none";
+    }
+  }
+
+  function shakeOption(id){
+    const b = uiOptions.querySelector(`button.option-btn[data-id="${CSS.escape(id)}"]`);
+    if(!b) return;
+    b.classList.remove("shake");
+    void b.offsetWidth;
+    b.classList.add("shake");
+    setTimeout(() => b.classList.remove("shake"), 820);
+  }
+
+  async function startLevel(level){
+    currentLevel = level;
+    showQuiz();
+    try{
+      const res = await api("POST", "/api/run/start", {level});
+      runToken = res.run;
+      updateHUD(res.state);
+      renderQuestion(res.question);
+      toastMsg(`Band ${level} gestartet`, "30 Fragen. Viel Erfolg.");
+    }catch(e){
+      showError(e.message || "Start fehlgeschlagen.");
+      showLevels();
+    }
+  }
+
+  // NEW FLOW:
+  // 1) answer click -> lock
+  // 2) show big 3-2-1 + Richtig/Falsch overlay animation
+  // 3) hide the two wrong answers
+  // 4) keep correct answer visible for 4 seconds
+  // 5) auto-advance to next question (or show result)
+  async function onChoose(choiceId){
+    if(locked) return;
+    if(!CHOICE_RE.test(choiceId)) return;
+
+    locked = true;
+    spellRemove.disabled = true;
+    spellShake.disabled = true;
+    btnNext.style.display = "none"; // no manual "Weiter" in this mode
+
+    try{
+      const res = await api("POST", "/api/run/answer", {run: runToken, qid: qidToken, choice_id: choiceId});
+      runToken = res.updated_run;
+      lastCorrectId = res.correct_id;
+
+      // Apply correctness styling immediately (so result is consistent with overlay)
+      setOptionState({correctId: res.correct_id, chosenId: choiceId});
+      updateHUD(res.state);
+
+      // 3-2-1 + verdict overlay
+      await playCountdownAndVerdict(!!res.correct);
+
+      // Hide wrong answers, keep correct visible
+      fadeOutAndHideWrong(res.correct_id);
+
+      // Optional micro reward
+      if(res.correct && (res.state.streak === 5 || res.state.streak === 10 || res.state.streak === 15 || res.state.streak === 20 || res.state.streak === 25)){
+        quizCard.classList.add("confetti");
+        setTimeout(() => quizCard.classList.remove("confetti"), 950);
+      }
+
+      // Keep the correct answer visible for 4 seconds, then advance
+      if(res.done){
+        setTimeout(() => {
+          finishRun(res.summary, res.state);
+        }, 4000);
+        return;
+      }
+
+      pendingNext = res.next_question;
+      setTimeout(() => {
+        renderQuestion(pendingNext);
+        locked = false;
+        spellRemove.disabled = false;
+        spellShake.disabled = false;
+      }, 4000);
+
+    }catch(e){
+      locked = false;
+      toastMsg("Fehler", e.message || "Antwort konnte nicht verarbeitet werden.");
+      spellRemove.disabled = false;
+      spellShake.disabled = false;
+    }
+  }
+
+  function finishRun(summary, state){
+    const acc = Number(summary.accuracy || 0);
+    const sc = Number(summary.score || 0);
+    const best = Number(summary.best_streak || 0);
+    const st = getStat(state.level);
+
+    const newHigh = Math.max(st.highscore, sc);
+    const newBest = Math.max(st.bestStreak, best);
+    const newAcc = Math.max(st.bestAccuracy, acc);
+    setStat(state.level, {highscore: newHigh, bestStreak: newBest, bestAccuracy: newAcc});
+
+    const p = loadProg();
+    let unlockedNow = false;
+    if(acc >= 0.70 && p.unlockedMax < Math.min(7, state.level + 1)){
+      p.unlockedMax = state.level + 1;
+      saveProg(p);
+      unlockedNow = true;
+    }
+
+    const secs = Number(summary.duration_s || 0);
+    const mm = Math.floor(secs / 60);
+    const ss = secs % 60;
+
+    resultText.innerHTML = `
+      <strong>Band ${state.level}</strong><br/>
+      Score: <strong>${sc}</strong><br/>
+      Trefferquote: <strong>${Math.round(acc*100)}%</strong><br/>
+      Best-Streak: <strong>${best}</strong><br/>
+      Zeit: <strong>${mm}:${String(ss).padStart(2,"0")}</strong>
+    `;
+
+    btnNext.style.display = "none";
+    spellRemove.disabled = true;
+    spellShake.disabled = true;
+
+    btnNextLevel.style.display = (state.level < 7) ? "inline-flex" : "none";
+    btnNextLevel.disabled = !(loadProg().unlockedMax >= state.level + 1);
+
+    showResult();
+    renderLevels();
+
+    if(unlockedNow){
+      toastMsg("Level freigeschaltet!", `Band ${state.level + 1} ist jetzt offen.`);
+    }else{
+      toastMsg("Run beendet", acc >= 0.70 ? "Stark gespielt." : "Für das nächste Band: mind. 70% Trefferquote.");
+    }
+  }
+
+  btnNext.addEventListener("click", () => {
+    // kept for compatibility; in this mode we auto-advance
+    if(!pendingNext) return;
+    renderQuestion(pendingNext);
+    locked = false;
+    btnNext.style.display = "none";
+    spellRemove.disabled = false;
+    spellShake.disabled = false;
+  });
+
+  btnBack.addEventListener("click", () => {
+    runToken = null;
+    qidToken = null;
+    showLevels();
+  });
+
+  btnAgain.addEventListener("click", () => startLevel(currentLevel));
+  btnResultBack.addEventListener("click", showLevels);
+  btnNextLevel.addEventListener("click", () => {
+    const next = Math.min(7, currentLevel + 1);
+    const p = loadProg();
+    if(next <= p.unlockedMax){
+      startLevel(next);
+    }else{
+      toastMsg("Gesperrt", "Dieses Level ist noch nicht freigeschaltet.");
+    }
+  });
+
+  spellRemove.addEventListener("click", async () => {
+    if(locked) return;
+    try{
+      const res = await api("POST", "/api/run/spell/remove-wrong", {run: runToken, qid: qidToken});
+      runToken = res.updated_run;
+      updateHUD(res.state);
+      if(res.remove_id && !removedSet.has(res.remove_id)){
+        removedSet.add(res.remove_id);
+        disableOption(res.remove_id);
+      }
+      toastMsg("Zauberstab", "Eine falsche Antwort verschwindet.");
+    }catch(e){
+      toastMsg("Zauber fehlgeschlagen", e.message || "Nicht möglich.");
+    }
+  });
+
+  spellShake.addEventListener("click", async () => {
+    if(locked) return;
+    try{
+      const res = await api("POST", "/api/run/spell/shake-correct", {run: runToken, qid: qidToken});
+      runToken = res.updated_run;
+      updateHUD(res.state);
+      if(res.correct_id){
+        shakeOption(res.correct_id);
+      }
+      toastMsg("Wahrheitsflackern", "Die richtige Antwort zuckt kurz.");
+    }catch(e){
+      toastMsg("Zauber fehlgeschlagen", e.message || "Nicht möglich.");
+    }
+  });
+
+  // --- init ---
+  (async () => {
+    try{
+      const res = await api("GET", "/api/levels");
+      levels = res.levels || [];
+      if(!levels.length){
+        throw new Error("Keine Levels verfügbar.");
+      }
+      renderLevels();
+      showLevels();
+    }catch(e){
+      showError(e.message || "Quizdaten konnten nicht geladen werden.");
+      showLevels();
+    }
+
+    try{
+      const h = await fetch("/api/health");
+      const j = await h.json();
+      if(!j.ok){
+        showError(j.error || "Quiz nicht verfügbar.");
+      }
+    }catch(_e){
+      // ignore
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
+"""
+    return render_template_string(
+        html,
+        page_title=SERVICE_META["page_title"],
+        page_h1=SERVICE_META["page_h1"],
+        page_subtitle=SERVICE_META["page_subtitle"],
+        landing_url=LANDING_URL,
+        paw_quiz_url=PAW_QUIZ_URL,
+    )
+
+
+@app.get("/api/health")
+def api_health():
+    if QUIZ_ERROR:
+        return jsonify({"ok": False, "error": QUIZ_ERROR}), 500
+    return jsonify({"ok": True})
+
+
+@app.get("/api/levels")
+def api_levels():
+    if QUIZ_ERROR:
+        return jsonify({"ok": False, "error": QUIZ_ERROR}), 500
+    levels = [{"level": lv["level"], "title": lv["title"], "questions": QUESTIONS_PER_LEVEL} for lv in QUIZ_LEVELS]
+    return jsonify({"ok": True, "levels": levels})
+
+
+@app.post("/api/run/start")
+def api_run_start():
+    if QUIZ_ERROR:
+        return _json_error(QUIZ_ERROR, 500)
+
+    try:
+        body = request.get_json(force=True, silent=False) or {}
+        level = _validate_level(body.get("level"))
+    except QuizDataError as e:
+        return _json_error(str(e), 400)
+    except Exception:
+        return _json_error("Ungültiger Request Body (JSON erwartet).", 400)
+
+    rid = uuid.uuid4().hex
+    order = list(range(QUESTIONS_PER_LEVEL))
+    random.shuffle(order)
+
+    runp = {
+        "rid": rid,
+        "lvl": level,
+        "order": order,
+        "pos": 0,
+        "score": 0,
+        "streak": 0,
+        "best": 0,
+        "correct_n": 0,
+        "spells": {"rw": 3, "sc": 2},
+        "cur": {"removed": [], "shaken": False},
+        "t0": int(time.time()),
+    }
+
+    run_token = _update_run_token(runp)
+    question = _make_question_payload(runp)
+
+    return jsonify({"ok": True, "run": run_token, "state": _state_from_run(runp), "question": question})
+
+
+@app.post("/api/run/answer")
+def api_run_answer():
+    if QUIZ_ERROR:
+        return _json_error(QUIZ_ERROR, 500)
+
+    try:
+        body = request.get_json(force=True, silent=False) or {}
+    except Exception:
+        return _json_error("Ungültiger Request Body (JSON erwartet).", 400)
+
+    run_token = body.get("run")
+    qid = body.get("qid")
+    choice_id = body.get("choice_id")
+
+    if not isinstance(run_token, str) or not isinstance(qid, str) or not isinstance(choice_id, str):
+        return _json_error("run, qid und choice_id sind erforderlich.", 400)
+    if not CHOICE_RE.match(choice_id):
+        return _json_error("choice_id ist ungültig.", 400)
+
+    try:
+        runp, qp = _validate_run_and_qid(run_token, qid)
+        correct_id = _compute_correct_id(qp)
+        correct = choice_id == correct_id
+
+        if correct:
+            runp["correct_n"] += 1
+            runp["streak"] += 1
+            runp["best"] = max(runp["best"], runp["streak"])
+
+            streak = runp["streak"]
+            mul = 1.0
+            if streak >= 8:
+                mul = 2.0
+            elif streak >= 5:
+                mul = 1.5
+            elif streak >= 3:
+                mul = 1.2
+            runp["score"] += int(100 * mul)
+
+            if streak > 0 and streak % 5 == 0:
+                runp["spells"]["rw"] = min(5, int(runp["spells"].get("rw", 0)) + 1)
+            if streak > 0 and streak % 8 == 0:
+                runp["spells"]["sc"] = min(4, int(runp["spells"].get("sc", 0)) + 1)
+        else:
+            runp["streak"] = 0
+
+        runp["pos"] += 1
+        runp["cur"] = {"removed": [], "shaken": False}
+
+        done = runp["pos"] >= QUESTIONS_PER_LEVEL
+        updated_run = _update_run_token(runp)
+        state = _state_from_run(runp)
+
+        if done:
+            duration_s = max(0, int(time.time()) - int(runp.get("t0", int(time.time()))))
+            accuracy = float(runp["correct_n"]) / float(QUESTIONS_PER_LEVEL)
+            summary = {
+                "level": runp["lvl"],
+                "score": runp["score"],
+                "accuracy": accuracy,
+                "best_streak": runp["best"],
+                "duration_s": duration_s,
+            }
+            return jsonify(
+                {"ok": True, "correct": correct, "correct_id": correct_id, "updated_run": updated_run, "state": state, "done": True, "summary": summary}
+            )
+
+        next_q = _make_question_payload(runp)
+        return jsonify(
+            {"ok": True, "correct": correct, "correct_id": correct_id, "updated_run": updated_run, "state": state, "done": False, "next_question": next_q}
+        )
+
+    except QuizDataError as e:
+        return _json_error(str(e), 400)
+    except SignatureExpired:
+        return _json_error("Token ist abgelaufen. Bitte starte das Level neu.", 400)
+    except BadSignature:
+        return _json_error("Token ist ungültig. Bitte starte das Level neu.", 400)
+    except Exception:
+        return _json_error("Unerwarteter Fehler beim Verarbeiten der Antwort.", 500)
+
+
+@app.post("/api/run/spell/remove-wrong")
+def api_spell_remove_wrong():
+    if QUIZ_ERROR:
+        return _json_error(QUIZ_ERROR, 500)
+
+    try:
+        body = request.get_json(force=True, silent=False) or {}
+    except Exception:
+        return _json_error("Ungültiger Request Body (JSON erwartet).", 400)
+
+    run_token = body.get("run")
+    qid = body.get("qid")
+    if not isinstance(run_token, str) or not isinstance(qid, str):
+        return _json_error("run und qid sind erforderlich.", 400)
+
+    try:
+        runp, qp = _validate_run_and_qid(run_token, qid)
+        spells = runp.get("spells") or {}
+        rw = int(spells.get("rw", 0))
+        if rw <= 0:
+            raise QuizDataError("Keine Zauberstab-Ladungen mehr verfügbar.")
+
+        correct_id = _compute_correct_id(qp)
+        all_opts = ["opt-0", "opt-1", "opt-2"]
+        wrong_opts = [o for o in all_opts if o != correct_id]
+
+        cur = runp.get("cur") or {}
+        removed = cur.get("removed") or []
+        if not isinstance(removed, list):
+            removed = []
+
+        candidates = [o for o in wrong_opts if o not in removed]
+        if not candidates:
+            raise QuizDataError("Es gibt keine weitere falsche Antwort zum Entfernen.")
+
+        remove_id = random.choice(candidates)
+        removed.append(remove_id)
+
+        runp["spells"]["rw"] = rw - 1
+        runp["cur"] = {"removed": removed, "shaken": bool(cur.get("shaken", False))}
+        updated_run = _update_run_token(runp)
+
+        return jsonify({"ok": True, "remove_id": remove_id, "updated_run": updated_run, "state": _state_from_run(runp)})
+
+    except QuizDataError as e:
+        return _json_error(str(e), 400)
+    except SignatureExpired:
+        return _json_error("Token ist abgelaufen. Bitte starte das Level neu.", 400)
+    except BadSignature:
+        return _json_error("Token ist ungültig. Bitte starte das Level neu.", 400)
+    except Exception:
+        return _json_error("Unerwarteter Fehler beim Ausführen des Zaubers.", 500)
+
+
+@app.post("/api/run/spell/shake-correct")
+def api_spell_shake_correct():
+    if QUIZ_ERROR:
+        return _json_error(QUIZ_ERROR, 500)
+
+    try:
+        body = request.get_json(force=True, silent=False) or {}
+    except Exception:
+        return _json_error("Ungültiger Request Body (JSON erwartet).", 400)
+
+    run_token = body.get("run")
+    qid = body.get("qid")
+    if not isinstance(run_token, str) or not isinstance(qid, str):
+        return _json_error("run und qid sind erforderlich.", 400)
+
+    try:
+        runp, qp = _validate_run_and_qid(run_token, qid)
+        spells = runp.get("spells") or {}
+        sc = int(spells.get("sc", 0))
+        if sc <= 0:
+            raise QuizDataError("Keine Wahrheitsflackern-Ladungen mehr verfügbar.")
+
+        cur = runp.get("cur") or {}
+        if bool(cur.get("shaken", False)):
+            raise QuizDataError("Wahrheitsflackern wurde für diese Frage bereits genutzt.")
+
+        correct_id = _compute_correct_id(qp)
+        runp["spells"]["sc"] = sc - 1
+        runp["cur"] = {"removed": list(cur.get("removed") or []), "shaken": True}
+        updated_run = _update_run_token(runp)
+
+        return jsonify({"ok": True, "correct_id": correct_id, "updated_run": updated_run, "state": _state_from_run(runp)})
+
+    except QuizDataError as e:
+        return _json_error(str(e), 400)
+    except SignatureExpired:
+        return _json_error("Token ist abgelaufen. Bitte starte das Level neu.", 400)
+    except BadSignature:
+        return _json_error("Token ist ungültig. Bitte starte das Level neu.", 400)
+    except Exception:
+        return _json_error("Unerwarteter Fehler beim Ausführen des Zaubers.", 500)
+
+
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", "8080"))
+    app.run(host="0.0.0.0", port=port, debug=False)

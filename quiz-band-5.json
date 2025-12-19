@@ -1,0 +1,219 @@
+{
+  "quiz_title": "Harry Potter und der Orden des Phönix – Quiz (30 Fragen)",
+  "language": "de",
+  "version": "1.0",
+  "questions": [
+    {
+      "id": "easy-01",
+      "difficulty": "easy",
+      "question": "Wie heißt die neue Lehrerin für Verteidigung gegen die Dunklen Künste in Band 5?",
+      "answers": ["Dolores Umbridge", "Minerva McGonagall", "Pomona Sprout"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-02",
+      "difficulty": "easy",
+      "question": "Wie heißt die geheime Schülergruppe, die Harry in Band 5 gründet?",
+      "answers": ["Dumbledores Armee", "Die Rumtreiber", "Der Orden des Phönix"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-03",
+      "difficulty": "easy",
+      "question": "Welches Wesen greift Harry und Dudley in Little Whinging an?",
+      "answers": ["Dementoren", "Werwölfe", "Trolle"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-04",
+      "difficulty": "easy",
+      "question": "Wie heißt die geheime Organisation, die gegen Voldemort kämpft?",
+      "answers": ["Orden des Phönix", "Magischer Rat", "Bund der Auroren"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-05",
+      "difficulty": "easy",
+      "question": "Wie heißt das Zauberergefängnis, aus dem viele Gefangene entkommen?",
+      "answers": ["Askaban", "Nurmengard", "Gringotts"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-06",
+      "difficulty": "easy",
+      "question": "Wie heißt das magische Gerichtsverfahren, vor dem Harry sich verantworten muss?",
+      "answers": ["Das Wizengamot", "Der Zaubererrat", "Das Ministerkollegium"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-07",
+      "difficulty": "easy",
+      "question": "Wie heißt Harrys Patensohn-/Patenonkel-Figur, die in Band 5 eine große Rolle spielt?",
+      "answers": ["Sirius Black", "Remus Lupin", "Albus Dumbledore"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-08",
+      "difficulty": "easy",
+      "question": "Wie heißt das Wesen, das Harrys Gedankenverbindung zu Voldemort erklärt (Fach/Unterricht)?",
+      "answers": ["Okklumentik", "Animagus", "Legilimenz"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-09",
+      "difficulty": "easy",
+      "question": "Wie heißt das Dorf nahe Hogwarts, in dem die DA oft heimlich hingehen könnten (generell bekannt aus Band 3)?",
+      "answers": ["Hogsmeade", "Godric’s Hollow", "Ottery St. Catchpole"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-10",
+      "difficulty": "easy",
+      "question": "Was nutzt Umbridge oft als Strafe, das Harrys Hand verletzt?",
+      "answers": ["Eine Blut-Schreibfeder", "Einen Schockzauber", "Einen Schrumpftrank"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "medium-01",
+      "difficulty": "medium",
+      "question": "Wie heißt das Haus, in dem der Orden des Phönix sein Hauptquartier hat?",
+      "answers": ["Grimmauldplatz 12", "Fuchsbau", "Ligusterweg 4"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-02",
+      "difficulty": "medium",
+      "question": "Wie heißt die Hauselfin/der Hauself im Grimmauldplatz 12, der Sirius gehört?",
+      "answers": ["Kreacher", "Dobby", "Winky"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-03",
+      "difficulty": "medium",
+      "question": "Wo trifft sich Dumbledores Armee hauptsächlich zum Üben?",
+      "answers": ["Im Raum der Wünsche", "In der Großen Halle", "In der Eulerei"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-04",
+      "difficulty": "medium",
+      "question": "Wer hilft Harry, Ron und Hermine, den Raum der Wünsche als Treffpunkt zu finden/zu nutzen?",
+      "answers": ["Dobby", "McGonagall", "Filch"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-05",
+      "difficulty": "medium",
+      "question": "Wie heißt die Zeitung, in der Harry später ein Interview über Voldemorts Rückkehr gibt?",
+      "answers": ["Der Klitterer", "Der Tagesprophet", "Die Hexenwoche"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-06",
+      "difficulty": "medium",
+      "question": "Wie heißt die Journalistin, die dieses Interview führt (und es fairer behandelt als der Tagesprophet)?",
+      "answers": ["Luna Lovegood", "Hermine Granger", "Rita Kimmkorn"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-07",
+      "difficulty": "medium",
+      "question": "Wie heißt der magische Test, den Umbridge zur Kontrolle über Hogwarts einführt (Schulinspektionen/Prüfungen)?",
+      "answers": ["Unterrichtsbeurteilungen/Inspektionen", "OWL-Examen", "Trimagische Qualifikation"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-08",
+      "difficulty": "medium",
+      "question": "Wie heißt die Art von Verbindung, die Harry zu Voldemort spürt (und die ihn Träume sehen lässt)?",
+      "answers": ["Mentale Verbindung/Legilimenz-Verbindung", "Seelenband durch Horkruxe", "Bindung durch den Elderstab"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-09",
+      "difficulty": "medium",
+      "question": "Wie heißt das magische Verkehrsmittel, das Harry zur Anhörung im Ministerium bringt?",
+      "answers": ["Der Fahrende Ritter", "Ein Portschlüssel", "Der Hogwarts-Express"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-10",
+      "difficulty": "medium",
+      "question": "Welche Prüfungen legen die Fünftklässler am Ende des Schuljahres ab?",
+      "answers": ["ZAG (O.W.L.s)", "UTZ (N.E.W.T.s)", "Apparierprüfung"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "hard-01",
+      "difficulty": "hard",
+      "question": "Wie heißt die Prophezeiung, die im Ministerium aufbewahrt wird (Inhalt/Bezug)?",
+      "answers": ["Sie betrifft Harry und Voldemort", "Sie betrifft Dumbledore und Grindelwald", "Sie betrifft den Minister und Umbridge"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-02",
+      "difficulty": "hard",
+      "question": "Welche Abteilung im Zaubereiministerium besuchen Harry und seine Freunde, als sie Sirius retten wollen?",
+      "answers": ["Die Mysteriumsabteilung", "Die Abteilung für magische Spiele und Sportarten", "Die Abteilung für magische Strafverfolgung"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-03",
+      "difficulty": "hard",
+      "question": "Welche Falle sorgt dafür, dass die DA-Teilnehmer verraten werden, wenn sie den Treffpunkt preisgeben müssen?",
+      "answers": ["Hermines verfluchtes Münz-/Liste-Schutzzeichen (Jinx)", "Ein Zauber von Umbridge auf dem Raum", "Ein Fluch von Snape auf Harrys Narbe"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-04",
+      "difficulty": "hard",
+      "question": "Wer übernimmt in Band 5 zeitweise das Amt des Schulleiters, als Dumbledore flieht?",
+      "answers": ["Dolores Umbridge", "Severus Snape", "Cornelius Fudge"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-05",
+      "difficulty": "hard",
+      "question": "Welche Kreaturen setzt Umbridge ein, um Harry zu verhören/zu bestrafen (im Wald-Kontext)?",
+      "answers": ["Zentauren", "Kobolde", "Meerjungfrauen"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-06",
+      "difficulty": "hard",
+      "question": "Wie heißt der Zauber, mit dem Umbridge Harry zwingen will, die Wahrheit zu sagen (im Verbotenen Wald/bei Befragung)?",
+      "answers": ["Cruciatus (nicht korrekt als Verhörmittel hier)", "Veritaserum", "Obliviate"],
+      "correct_index": 1
+    },
+    {
+      "id": "hard-07",
+      "difficulty": "hard",
+      "question": "Welche Person stirbt am Ende der Schlacht im Ministerium?",
+      "answers": ["Sirius Black", "Remus Lupin", "Arthur Weasley"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-08",
+      "difficulty": "hard",
+      "question": "Durch was stirbt Sirius (konkret im Kampfverlauf)?",
+      "answers": ["Er stürzt durch den Schleier im Todesraum", "Er wird vom Basilisken gebissen", "Er verschwindet im Feuerkelch"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-09",
+      "difficulty": "hard",
+      "question": "Wer sieht am Ende im Ministerium Voldemort mit eigenen Augen, wodurch die Rückkehr nicht mehr zu leugnen ist?",
+      "answers": ["Cornelius Fudge", "Rita Kimmkorn", "Lucius Malfoy"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-10",
+      "difficulty": "hard",
+      "question": "Wer unterrichtet Harry in Band 5 in Okklumentik (um sich gegen Voldemorts Eindringen zu schützen)?",
+      "answers": ["Severus Snape", "Albus Dumbledore", "Minerva McGonagall"],
+      "correct_index": 0
+    }
+  ]
+}

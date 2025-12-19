@@ -1,0 +1,219 @@
+{
+  "quiz_title": "Harry Potter und der Gefangene von Askaban – Quiz (30 Fragen)",
+  "language": "de",
+  "version": "1.0",
+  "questions": [
+    {
+      "id": "easy-01",
+      "difficulty": "easy",
+      "question": "Wie heißt der neue Lehrer für Verteidigung gegen die Dunklen Künste in Band 3?",
+      "answers": ["Remus Lupin", "Gilderoy Lockhart", "Alastor Moody"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-02",
+      "difficulty": "easy",
+      "question": "Wer ist aus Askaban ausgebrochen?",
+      "answers": ["Sirius Black", "Lucius Malfoy", "Draco Malfoy"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-03",
+      "difficulty": "easy",
+      "question": "Welche Wesen bewachen Hogwarts in Band 3?",
+      "answers": ["Dementoren", "Hauselfen", "Kobolde"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-04",
+      "difficulty": "easy",
+      "question": "Wie heißt der magische Bus, der Harry in einer Notsituation mitnimmt?",
+      "answers": ["Der Fahrende Ritter", "Der Hogwarts-Express", "Der Feuerblitz-Express"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-05",
+      "difficulty": "easy",
+      "question": "Wie heißt Hermines Katze?",
+      "answers": ["Krummbein", "Krätze", "Hedwig"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-06",
+      "difficulty": "easy",
+      "question": "Wie heißt das Dorf nahe Hogwarts, das Schüler besuchen dürfen?",
+      "answers": ["Hogsmeade", "Godric’s Hollow", "Little Hangleton"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-07",
+      "difficulty": "easy",
+      "question": "Wie heißt Harrys neuer Besen in Band 3?",
+      "answers": ["Feuerblitz", "Nimbus 2000", "Cleansweep 7"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-08",
+      "difficulty": "easy",
+      "question": "Wie heißt der Hippogreif, den Hagrid im Unterricht zeigt?",
+      "answers": ["Seidenschnabel", "Aragog", "Fang"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-09",
+      "difficulty": "easy",
+      "question": "Wie heißt das Fach, das Professor Trelawney unterrichtet?",
+      "answers": ["Wahrsagen", "Zaubertränke", "Verwandlung"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-10",
+      "difficulty": "easy",
+      "question": "In welche Tiergestalt kann sich Sirius Black verwandeln?",
+      "answers": ["Ein Hund", "Eine Ratte", "Ein Hirsch"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "medium-01",
+      "difficulty": "medium",
+      "question": "Von wem bekommen Harry, Ron und Hermine die Karte des Rumtreibers?",
+      "answers": ["Fred und George Weasley", "Percy Weasley", "Draco Malfoy"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-02",
+      "difficulty": "medium",
+      "question": "Wie lautet der Zauberspruch, um einen Patronus zu beschwören?",
+      "answers": ["Expecto Patronum", "Wingardium Leviosa", "Expelliarmus"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-03",
+      "difficulty": "medium",
+      "question": "Wer ist Rons Ratte Krätze in Wahrheit?",
+      "answers": ["Peter Pettigrew", "Regulus Black", "Barty Crouch"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-04",
+      "difficulty": "medium",
+      "question": "Wie heißt der Zauber, mit dem man einen Irrwicht lächerlich macht und vertreibt?",
+      "answers": ["Ridikulus", "Stupor", "Alohomora"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-05",
+      "difficulty": "medium",
+      "question": "Welche besondere Eigenschaft hat Remus Lupin?",
+      "answers": ["Er ist ein Werwolf", "Er ist ein Hauself", "Er ist ein Kobold"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-06",
+      "difficulty": "medium",
+      "question": "Wie heißt das magische Objekt, mit dem Hermine heimlich Zeit „zurückdreht“, um mehr Unterricht zu besuchen?",
+      "answers": ["Zeitumkehrer", "Denkarium", "Portschlüssel"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-07",
+      "difficulty": "medium",
+      "question": "Wie gelangen Harry und Ron in der Nacht, als sie die Wahrheit über Sirius erfahren, zur Heulenden Hütte?",
+      "answers": ["Durch einen Tunnel unter der Peitschenden Weide", "Durch die Große Halle", "Durch die Eulerei"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-08",
+      "difficulty": "medium",
+      "question": "Welchen Trank bekommt Lupin (von Snape), um als Werwolf bei Verstand zu bleiben?",
+      "answers": ["Wolfsbanntrank", "Vielsafttrank", "Felix Felicis"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-09",
+      "difficulty": "medium",
+      "question": "Warum fällt Harry beim Quidditch-Spiel (in Band 3) vom Besen?",
+      "answers": ["Dementoren tauchen auf und entziehen ihm die Kraft", "Ein Bludger trifft seinen Besen und zerbricht ihn", "Ein Gewitter verwandelt seinen Besen in Holz"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-10",
+      "difficulty": "medium",
+      "question": "Welche Tiergestalt ist Peter Pettigrews Animagus-Form?",
+      "answers": ["Eine Ratte", "Eine Katze", "Ein Rabe"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "hard-01",
+      "difficulty": "hard",
+      "question": "Welche Phrase aktiviert die Karte des Rumtreibers?",
+      "answers": ["Ich schwöre feierlich, ich bin ein Tunichtgut.", "Ich verspreche, stets die Wahrheit zu sagen.", "Ich gelobe, niemals Unfug zu treiben."],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-02",
+      "difficulty": "hard",
+      "question": "Welche Phrase „schließt“ die Karte des Rumtreibers wieder?",
+      "answers": ["Unfug beendet!", "Zauber gebrochen!", "Karte versiegelt!"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-03",
+      "difficulty": "hard",
+      "question": "Wie heißt der Mann vom Ministerium, der zur Hinrichtung von Seidenschnabel nach Hogwarts kommt?",
+      "answers": ["Walden Macnair", "Cornelius Fudge", "Amos Diggory"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-04",
+      "difficulty": "hard",
+      "question": "Wie heißt das Gasthaus in Hogsmeade, in dem die Schüler oft Butterbier trinken?",
+      "answers": ["Die Drei Besen", "Zum Tropfenden Kessel", "Eberkopf"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-05",
+      "difficulty": "hard",
+      "question": "Wie nennt Professor Trelawney das Unheil-Omen, das als großer schwarzer Hund gedeutet wird?",
+      "answers": ["Der Grim", "Der Basilisk", "Der Hippogreif"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-06",
+      "difficulty": "hard",
+      "question": "Welche Gestalt nimmt der Irrwicht für Neville als erstes an (bevor er ihn lächerlich macht)?",
+      "answers": ["Professor Snape", "Lord Voldemort", "Ein Dementor"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-07",
+      "difficulty": "hard",
+      "question": "Welche Gestalt nimmt der Irrwicht für Harry in Lupins Unterricht an?",
+      "answers": ["Ein Dementor", "Ein Werwolf", "Eine Riesenspinne"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-08",
+      "difficulty": "hard",
+      "question": "Wer beschwört am See den Patronus, der Harry und Sirius vor den Dementoren rettet?",
+      "answers": ["Harry Potter", "Albus Dumbledore", "Remus Lupin"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-09",
+      "difficulty": "hard",
+      "question": "Wie heißt der Schaffner (Conductor) des Fahrenden Ritters?",
+      "answers": ["Stan Shunpike", "Ernie Prang", "Tom der Wirt"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-10",
+      "difficulty": "hard",
+      "question": "Wie heißt der Fahrer des Fahrenden Ritters?",
+      "answers": ["Ernie Prang", "Stan Shunpike", "Rubeus Hagrid"],
+      "correct_index": 0
+    }
+  ]
+}

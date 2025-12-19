@@ -1,0 +1,219 @@
+{
+  "quiz_title": "Harry Potter und der Halbblutprinz – Quiz (30 Fragen)",
+  "language": "de",
+  "version": "1.0",
+  "questions": [
+    {
+      "id": "easy-01",
+      "difficulty": "easy",
+      "question": "Welches Fach unterrichtet Professor Slughorn in Band 6 hauptsächlich?",
+      "answers": ["Zaubertränke", "Verwandlung", "Kräuterkunde"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-02",
+      "difficulty": "easy",
+      "question": "Wie heißt das geheime Buch, das Harry im Zaubertrankunterricht benutzt?",
+      "answers": ["Das Buch des Halbblutprinzen", "Magische Theorie", "Geschichte der Zauberei"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-03",
+      "difficulty": "easy",
+      "question": "Welche Schülerin wird in Band 6 Harrys Freundin?",
+      "answers": ["Ginny Weasley", "Cho Chang", "Lavender Brown"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-04",
+      "difficulty": "easy",
+      "question": "Wie heißt Rons Freundin (eine Zeit lang) in Band 6?",
+      "answers": ["Lavender Brown", "Parvati Patil", "Katie Bell"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-05",
+      "difficulty": "easy",
+      "question": "Welches Geschäft eröffnen Fred und George in der Winkelgasse?",
+      "answers": ["Weasleys Zauberhafte Zauberscherze", "Ollivanders Zauberstäbe", "Qualitäts-Quidditch-Zubehör"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-06",
+      "difficulty": "easy",
+      "question": "Wie heißt Dracos Mutter?",
+      "answers": ["Narcissa Malfoy", "Bellatrix Lestrange", "Andromeda Tonks"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-07",
+      "difficulty": "easy",
+      "question": "Wie heißt der Zaubertrank, der Glück bringt und den Harry gewinnt?",
+      "answers": ["Felix Felicis", "Vielsafttrank", "Veritaserum"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-08",
+      "difficulty": "easy",
+      "question": "Wie heißt das Schulfest, zu dem Slughorn ausgewählte Schüler einlädt?",
+      "answers": ["Slug-Club (Slughorns Klub)", "Dumbledores Armee", "Der Duellierclub"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-09",
+      "difficulty": "easy",
+      "question": "Wie heißt Hagrids großer Hund?",
+      "answers": ["Fang", "Krummbein", "Hedwig"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-10",
+      "difficulty": "easy",
+      "question": "Wie heißt Dumbledores Phönix?",
+      "answers": ["Fawkes", "Hedwig", "Krätze"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "medium-01",
+      "difficulty": "medium",
+      "question": "Was ist Dracos geheime Aufgabe, die er von Voldemort erhält?",
+      "answers": ["Dumbledore töten", "Harry entführen", "Den Feuerkelch stehlen"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-02",
+      "difficulty": "medium",
+      "question": "Welcher Zauber steht im Buch des Halbblutprinzen und verletzt Draco schwer im Duell?",
+      "answers": ["Sectumsempra", "Crucio", "Stupor"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-03",
+      "difficulty": "medium",
+      "question": "Was ist der „Falsche“ Gegenstand, über den ein Angriff in Hogwarts erfolgt (und Katie Bell verflucht)?",
+      "answers": ["Eine verfluchte Halskette", "Ein verfluchter Kessel", "Ein verfluchter Zauberstab"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-04",
+      "difficulty": "medium",
+      "question": "Welches Getränk wird Ron beinahe zum Verhängnis (Vergiftung)?",
+      "answers": ["Vergifteter Met", "Butterbier", "Kürbissaft"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-05",
+      "difficulty": "medium",
+      "question": "Wie heißt die Szene/Ortschaft, in der Dumbledore und Harry gemeinsam einen wichtigen Horkrux suchen?",
+      "answers": ["Eine Höhle am Meer", "Der Verbotene Wald", "Die Kammer des Schreckens"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-06",
+      "difficulty": "medium",
+      "question": "Wie heißt die Person, deren Erinnerung Dumbledore unbedingt von Slughorn braucht?",
+      "answers": ["Slughorns Erinnerung an Tom Riddle (über Horkruxe)", "McGonagalls Erinnerung an Pettigrew", "Snapes Erinnerung an Sirius"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-07",
+      "difficulty": "medium",
+      "question": "Was ist „R.A.B.“ im Zusammenhang mit dem Medaillon-Horkrux?",
+      "answers": ["Die Initialen einer Person, die das Medaillon entwendet hat", "Ein Fluchname für das Medaillon", "Ein Zauberspruch zur Öffnung"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-08",
+      "difficulty": "medium",
+      "question": "Welche Pflanze/Trank-Komponente nutzt Harry, um Slughorn die echte Erinnerung zu entlocken (indirekt)?",
+      "answers": ["Felix Felicis (Glückstrank)", "Veritaserum", "Wolfsbanntrank"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-09",
+      "difficulty": "medium",
+      "question": "Welches Transportmittel benutzt Draco, um Todesser nach Hogwarts zu schleusen?",
+      "answers": ["Ein Verschwindekabinett", "Ein Portschlüssel", "Der Fahrende Ritter"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-10",
+      "difficulty": "medium",
+      "question": "Wer repariert (maßgeblich) das defekte Verschwindekabinett?",
+      "answers": ["Draco Malfoy", "Fred und George Weasley", "Neville Longbottom"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "hard-01",
+      "difficulty": "hard",
+      "question": "In welchem Laden wird Draco zu Beginn des Buches mit dunkler Magie in Verbindung gebracht (Einkauf/Begegnung)?",
+      "answers": ["Borgin & Burkes", "Ollivanders", "Flourish & Blotts"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-02",
+      "difficulty": "hard",
+      "question": "Wie heißt die Person, die Dumbledore am Astronomieturm tötet?",
+      "answers": ["Severus Snape", "Draco Malfoy", "Bellatrix Lestrange"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-03",
+      "difficulty": "hard",
+      "question": "Welcher Zauber zwingt Dumbledore vor seinem Tod zur völligen Handlungsunfähigkeit?",
+      "answers": ["Petrificus Totalus", "Expelliarmus", "Levicorpus"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-04",
+      "difficulty": "hard",
+      "question": "Was ist die Falle/Schutzmaßnahme in der Höhle, die Dumbledore schwächt?",
+      "answers": ["Ein Trank, der qualvolle Erinnerungen/Schmerzen erzeugt", "Ein Drachenfeuer-Ring", "Ein Labyrinth aus Irrwichten"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-05",
+      "difficulty": "hard",
+      "question": "Welche Kreaturen greifen an, als Harry und Dumbledore in der Höhle den Horkrux holen wollen?",
+      "answers": ["Inferi", "Dementoren", "Zentauren"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-06",
+      "difficulty": "hard",
+      "question": "Was stellt sich am Ende als Problem heraus, als Harry und Dumbledore das Medaillon aus der Höhle mitnehmen?",
+      "answers": ["Es ist nicht das echte Medaillon (ein Fake)", "Es zerbricht sofort", "Es kann nur von Kobolden getragen werden"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-07",
+      "difficulty": "hard",
+      "question": "Welche Person wird in Band 6 wegen eines Fluchs am Hals (Ring) schwer verletzt und trägt deshalb eine schwarze Hand?",
+      "answers": ["Albus Dumbledore", "Severus Snape", "Horace Slughorn"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-08",
+      "difficulty": "hard",
+      "question": "Welche Erinnerung ist entscheidend, um zu verstehen, was ein Horkrux ist?",
+      "answers": ["Slughorns Gespräch mit Tom Riddle über Horkruxe", "Hagrids Gespräch mit Aragog über Spinnen", "McGonagalls Vortrag über Animagi"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-09",
+      "difficulty": "hard",
+      "question": "Welche (ungefähre) Anzahl von Horkruxen strebt Voldemort laut Erkenntnissen in Band 6 an?",
+      "answers": ["Sieben (Seele in sieben Teile)", "Drei", "Zwölf"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-10",
+      "difficulty": "hard",
+      "question": "Welche Person erfüllt den Unbrechbaren Schwur (Unbreakable Vow) mit Snape, um Dracos Mission abzusichern?",
+      "answers": ["Narcissa Malfoy", "Bellatrix Lestrange", "Dolores Umbridge"],
+      "correct_index": 0
+    }
+  ]
+}

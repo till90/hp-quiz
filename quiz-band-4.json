@@ -1,0 +1,219 @@
+{
+  "quiz_title": "Harry Potter und der Feuerkelch – Quiz (30 Fragen)",
+  "language": "de",
+  "version": "1.0",
+  "questions": [
+    {
+      "id": "easy-01",
+      "difficulty": "easy",
+      "question": "Wie heißt das Turnier, das in Band 4 in Hogwarts stattfindet?",
+      "answers": ["Trimagisches Turnier", "Hauspokal-Turnier", "Duelliermeisterschaft"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-02",
+      "difficulty": "easy",
+      "question": "Wie heißt der magische Gegenstand, der die Teilnehmer auswählt?",
+      "answers": ["Feuerkelch", "Sprechender Hut", "Spiegel Nerhegeb"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-03",
+      "difficulty": "easy",
+      "question": "Welche Schule ist eine der Gastschulen beim Turnier?",
+      "answers": ["Beauxbatons", "Castelobruxo", "Ilvermorny"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-04",
+      "difficulty": "easy",
+      "question": "Welche Schule ist die andere Gastschule beim Turnier?",
+      "answers": ["Durmstrang", "Mahoutokoro", "Uagadou"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-05",
+      "difficulty": "easy",
+      "question": "Wie heißt das große Sportereignis zu Beginn des Buches?",
+      "answers": ["Quidditch-Weltmeisterschaft", "Hogwarts-Cup", "Zauberer-Olympiade"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-06",
+      "difficulty": "easy",
+      "question": "Wie heißt der Hauself, der im Hogwarts-Küchendienst erwähnt wird und Strümpfe sammelt?",
+      "answers": ["Winky", "Dobby", "Kreacher"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-07",
+      "difficulty": "easy",
+      "question": "Wie heißt der Hogwarts-Champion, der offiziell für Hogwarts ausgewählt wird?",
+      "answers": ["Cedric Diggory", "Oliver Wood", "Seamus Finnigan"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-08",
+      "difficulty": "easy",
+      "question": "Wie heißt der französische Champion von Beauxbatons?",
+      "answers": ["Fleur Delacour", "Cho Chang", "Nymphadora Tonks"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-09",
+      "difficulty": "easy",
+      "question": "Wie heißt der Champion von Durmstrang?",
+      "answers": ["Viktor Krum", "Igor Karkaroff", "Draco Malfoy"],
+      "correct_index": 0
+    },
+    {
+      "id": "easy-10",
+      "difficulty": "easy",
+      "question": "Wie heißt der Lehrer, der in Band 4 Verteidigung gegen die Dunklen Künste unterrichtet?",
+      "answers": ["Alastor Moody", "Remus Lupin", "Gilderoy Lockhart"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "medium-01",
+      "difficulty": "medium",
+      "question": "Welche Aufgabe müssen die Champions in der ersten Aufgabe bewältigen?",
+      "answers": ["Ein Drachenei von einem Drachen holen", "Einen Irrwicht besiegen", "Einen Basilisken finden"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-02",
+      "difficulty": "medium",
+      "question": "Was befindet sich in dem goldenen Ei?",
+      "answers": ["Ein Rätsel in Form einer singenden Stimme", "Ein kleiner Phönix", "Ein Portschlüssel"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-03",
+      "difficulty": "medium",
+      "question": "Wo versteht Harry den Hinweis aus dem goldenen Ei richtig?",
+      "answers": ["Im Badezimmer der Vertrauensschüler", "In der Großen Halle", "Im Gemeinschaftsraum von Gryffindor"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-04",
+      "difficulty": "medium",
+      "question": "Welche Aufgabe ist die zweite Aufgabe?",
+      "answers": ["Etwas Wertvolles aus dem Schwarzen See retten", "Ein Duell gegen einen Auror", "Eine Reise durch die Winkelgasse"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-05",
+      "difficulty": "medium",
+      "question": "Welche magische Pflanze hilft Harry, unter Wasser zu atmen?",
+      "answers": ["Gillyweed (Kiemenkraut)", "Alraune", "Teufelsschlinge"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-06",
+      "difficulty": "medium",
+      "question": "Wer hilft Harry (in der Buchhandlung/überraschend), indem er ihm Kiemenkraut besorgt?",
+      "answers": ["Dobby", "Winky", "Kreacher"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-07",
+      "difficulty": "medium",
+      "question": "Welche Kreaturen begegnen den Champions typischerweise im Labyrinth der dritten Aufgabe?",
+      "answers": ["Irrwichte und andere magische Hindernisse", "Basilisken und Hippogreife", "Dementoren und Werwölfe"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-08",
+      "difficulty": "medium",
+      "question": "Wohin bringt der Portschlüssel am Ende der dritten Aufgabe Harry und Cedric?",
+      "answers": ["Auf einen Friedhof in Little Hangleton", "In die Winkelgasse", "Nach Hogsmeade"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-09",
+      "difficulty": "medium",
+      "question": "Wie heißt der Reporter, der Harry in Band 4 oft unangenehm darstellt?",
+      "answers": ["Rita Kimmkorn", "Bathilda Bagshot", "Arabella Figg"],
+      "correct_index": 0
+    },
+    {
+      "id": "medium-10",
+      "difficulty": "medium",
+      "question": "Wie heißt der Hauself, der für Barty Crouch arbeitet und später in Schwierigkeiten gerät?",
+      "answers": ["Winky", "Dobby", "Hokey"],
+      "correct_index": 0
+    },
+
+    {
+      "id": "hard-01",
+      "difficulty": "hard",
+      "question": "Unter welchem Vorwand gelangt Harrys Name in den Feuerkelch?",
+      "answers": ["Er wird als vierte Schule eingetragen", "Er wird als Durmstrang-Schüler getarnt", "Er wird als Ersatz für Cedric eingetragen"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-02",
+      "difficulty": "hard",
+      "question": "Welches zentrale Hindernis hält Harry im Labyrinth kurz vor dem Pokal besonders auf?",
+      "answers": ["Ein Irrwicht (der sich wandelt)", "Ein Werwolf", "Ein Basilisk"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-03",
+      "difficulty": "hard",
+      "question": "Welche der folgenden Personen ist in Band 4 (verdeckt) der Hauptverantwortliche für die Manipulation des Turniers?",
+      "answers": ["Barty Crouch Jr.", "Igor Karkaroff", "Ludo Bagman"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-04",
+      "difficulty": "hard",
+      "question": "Welche unverzeihliche Macht (Fluch) wird im Unterricht von „Moody“ demonstriert, indem er sie an einer Spinne zeigt?",
+      "answers": ["Imperius-Fluch", "Schlitzer-Fluch", "Schweigefluch"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-05",
+      "difficulty": "hard",
+      "question": "Welche zwei Zaubersprüche „verbinden“ Harrys und Voldemorts Zauberstäbe im Duell am Friedhof?",
+      "answers": ["Priori Incantatem (Zwillingskerne führen zur Verbindung)", "Expelliarmus und Avada Kedavra verbinden sich immer", "Protego und Stupor führen zur Verbindung"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-06",
+      "difficulty": "hard",
+      "question": "Woraus stammt der Kern von Harrys Zauberstab?",
+      "answers": ["Phönixfeder", "Drachenherzfaser", "Einhornhaar"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-07",
+      "difficulty": "hard",
+      "question": "Welcher Gegenstand wird für Voldemorts Wiedergeburt im Ritual u. a. benötigt?",
+      "answers": ["Knochen des Vaters", "Haar eines Aurors", "Federn eines Hippogreifs"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-08",
+      "difficulty": "hard",
+      "question": "Welche Rolle spielt der Siegerpokal im Finale tatsächlich?",
+      "answers": ["Er ist ein Portschlüssel", "Er ist ein Horkrux", "Er ist ein Denkarium"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-09",
+      "difficulty": "hard",
+      "question": "Wer wird am Ende der dritten Aufgabe getötet?",
+      "answers": ["Cedric Diggory", "Viktor Krum", "Ludo Bagman"],
+      "correct_index": 0
+    },
+    {
+      "id": "hard-10",
+      "difficulty": "hard",
+      "question": "Wessen Zauberstab wird bei der Quidditch-WM benutzt, um das Dunkle Mal in den Himmel zu zeichnen (was später für Verwirrung sorgt)?",
+      "answers": ["Harry Potters Zauberstab", "Arthur Weasleys Zauberstab", "Amos Diggorys Zauberstab"],
+      "correct_index": 0
+    }
+  ]
+}
