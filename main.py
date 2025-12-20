@@ -18,7 +18,8 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 # ------------------------------------------------------------
 
 LANDING_URL = "https://data-tales.dev/"
-
+COOKBOOK_URL = "https://data-tales.dev/cookbook/"
+PLZ_URL = "https://plz.data-tales.dev/"
 PAW_QUIZ_URL = "https://paw-quiz.data-tales.dev/"
 
 SERVICE_META = {
@@ -374,10 +375,119 @@ def index():
     background: linear-gradient(135deg, var(--primary), var(--primary2));
     box-shadow: 0 10px 25px rgba(110,168,254,.25);
   }
+    /* Dropdown – minimal, nutzt deine Variablen + .card/.btn Styles */
+  .nav-dropdown{
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .nav-dropbtn{
+    /* Stile zurücksetzen, um .btn zu überschreiben und an .nav a anzupassen */
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font-family: inherit;
+    
+    /* Stile von .nav a übernehmen */
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    
+    /* Layout-Anpassung, falls nötig */
+    display: inline-flex;
+    align-items: center;
+    gap: 8px; /* Abstand für den Pfeil */
+    cursor: pointer;
+    height: 100%;
+  }
+  .nav-dropbtn:hover{
+    color: var(--text);
+    transform: none;
+  }
+
+  .nav-caret{
+    font-size: .9em;
+    opacity: 1;
+  }
+
+  .nav-menu{
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    min-width: 240px;
+    padding: 10px;
+    z-index: 6000;
+
+    /* .card bringt bereits Border/Radius/Shadow; wir ergänzen nur Hintergrund-Konsistenz */
+    background: rgba(17, 26, 46, 1);
+    backdrop-filter: blur(10px);
+  }
+
+  [data-theme="light"] .nav-menu{
+    opacity: 0;
+  }
+
+  .nav-menu a{
+    display: block;
+    padding: 10px 10px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 650;
+  }
+
+  .nav-menu a:hover{
+    background: rgba(110,168,254,.12);
+  }
+
   .nav{display:flex; gap:16px; flex-wrap:wrap}
   .nav a{color:var(--muted); text-decoration:none; font-weight:600}
   .nav a:hover{color:var(--text)}
+  
   .header-actions{display:flex; gap:10px; align-items:center}
+  .header-note{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background: rgba(255,255,255,.04);
+    color: var(--muted);
+    font-weight: 750;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  [data-theme="light"] .header-note{
+    background: rgba(17,24,39,.03);
+  }
+
+  .header-note__label{
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    font-weight: 900;
+    color: var(--muted);
+  }
+
+  .header-note__mail{
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 850;
+  }
+
+  .header-note__mail:hover{
+    text-decoration: underline;
+  }
+
+  /* Mobile: Label ausblenden, nur Mail zeigen */
+  @media (max-width: 720px){
+    .header-note__label{ display:none; }
+  }
+
   .btn{
     display:inline-flex; align-items:center; justify-content:center;
     gap:8px;
@@ -437,7 +547,7 @@ def index():
   .card{
     border:1px solid var(--border);
     border-radius: var(--radius);
-    background: rgba(255,255,255,.04);
+    background: rgba(255,255,255,);
     padding:16px;
     box-shadow: var(--shadow);
     transition: transform .12s ease, border-color .12s ease;
@@ -815,6 +925,50 @@ def index():
   </div>
 
 <script>
+(function(){
+  const dd = document.querySelector('[data-dropdown]');
+  if(!dd) return;
+
+  const btn = dd.querySelector('.nav-dropbtn');
+  const menu = dd.querySelector('.nav-menu');
+
+  function setOpen(isOpen){
+    btn.setAttribute('aria-expanded', String(isOpen));
+    if(isOpen){
+      menu.hidden = false;
+      dd.classList.add('open');
+    }else{
+      menu.hidden = true;
+      dd.classList.remove('open');
+    }
+  }
+
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const isOpen = btn.getAttribute('aria-expanded') === 'true';
+    setOpen(!isOpen);
+  });
+
+  document.addEventListener('click', (e) => {
+    if(!dd.contains(e.target)) setOpen(false);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') setOpen(false);
+  });
+
+  // Wenn per Tab aus dem Dropdown rausnavigiert wird: schließen
+  dd.addEventListener('focusout', () => {
+    requestAnimationFrame(() => {
+      if(!dd.contains(document.activeElement)) setOpen(false);
+    });
+  });
+
+  // Initial geschlossen
+  setOpen(false);
+})();
+
 (() => {
   // --- Theme Toggle (Landing-like) ---
   const themeKey = "theme";
@@ -1361,6 +1515,8 @@ def index():
         page_h1=SERVICE_META["page_h1"],
         page_subtitle=SERVICE_META["page_subtitle"],
         landing_url=LANDING_URL,
+        cookbook_url=COOKBOOK_URL,
+        plz_url=PLZ_URL,
         paw_quiz_url=PAW_QUIZ_URL,
     )
 
@@ -1598,4 +1754,4 @@ def api_spell_shake_correct():
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8080"))
-    app.run(host="0.0.0.0", port=port, debug=False)
+    app.run(host="0.0.0.0", port=port, debug=True)
