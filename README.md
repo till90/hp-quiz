@@ -1,6 +1,6 @@
-# Harry Potter – Quiz (Cloud Run)
+# Wizard – Quiz (Cloud Run)
 
-Ein eigenständiger Flask-Service für ein spielbares Harry-Potter-Quiz mit 7 Levels (Band 1–7), jeweils 30 Fragen inkl. Zaubern und Streak-/Score-System.
+Ein eigenständiger Flask-Service für ein spielbares Quiz über Harry Potter mit 7 Levels (Band 1–7), jeweils 30 Fragen inkl. Zaubern und Streak-/Score-System.
 
 ## Voraussetzungen
 
