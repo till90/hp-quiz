@@ -797,6 +797,9 @@ def index():
   body.in-quiz .hero .lead{
     display:none;
   }
+  body.in-quiz .hero h1{
+    display:none;
+  }
   .site-footer{
     margin-top: 32px;
     padding: 18px 0 26px;
@@ -846,7 +849,7 @@ def index():
             <a role="menuitem" href="https://plz.data-tales.dev/">PLZ → Koordinaten</a>
             <a role="menuitem" href="https://paw-wiki.data-tales.dev/">Paw Patrole Wiki</a>
             <a role="menuitem" href="https://paw-quiz.data-tales.dev/">Paw Patrole Quiz</a>
-            <a role="menuitem" href="https://hp-quiz.data-tales.dev/">Harry Potter Quiz</a>
+            <a role="menuitem" href="https://wizard-quiz.data-tales.dev/">Harry Potter Quiz</a>
             <a role="menuitem" href="https://worm-attack-3000.data-tales.dev/">Wurm Attacke 3000</a>
           </div>
       </div>
