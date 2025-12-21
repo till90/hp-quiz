@@ -24,8 +24,8 @@ PAW_QUIZ_URL = "https://paw-quiz.data-tales.dev/"
 
 SERVICE_META = {
     "service_name_slug": "hp-quiz",
-    "page_title": "Harry Potter – Quiz",
-    "page_h1": "Harry Potter Quiz",
+    "page_title": "Quiz",
+    "page_h1": "Fan Quizfragen zu den Harry-Potter-Bücher",
     "page_subtitle": "7 Levels (Band 1–7). 30 Fragen pro Level. Nutze Zauber, baue Streaks auf, knacke Highscores.",
 }
 
@@ -41,6 +41,12 @@ DIFFS = ("easy", "medium", "hard")
 TOKEN_RE = re.compile(r"^[A-Za-z0-9._-]{20,6000}$")
 CHOICE_RE = re.compile(r"^opt-[0-2]$")
 QUIZ_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+# IMPORTANT: Damit Runs wirklich "später" fortsetzbar sind, müssen Run-Tokens lange gültig sein.
+# Default: 30 Tage (konfigurierbar via ENV)
+RUN_TOKEN_MAX_AGE_S = int(os.getenv("RUN_TOKEN_MAX_AGE_S", str(30 * 24 * 60 * 60)))
+# QID Tokens sind eher kurzlebig, aber für Resume via /api/run/resume nicht kritisch.
+QID_TOKEN_MAX_AGE_S = int(os.getenv("QID_TOKEN_MAX_AGE_S", str(24 * 60 * 60)))
 
 
 class QuizDataError(Exception):
@@ -78,7 +84,12 @@ def _token_dumps(s: URLSafeTimedSerializer, kind: str, payload: Dict[str, Any]) 
     return s.dumps(obj)
 
 
-def _token_loads(s: URLSafeTimedSerializer, token: str, kind: str, max_age_s: int = 6 * 60 * 60) -> Dict[str, Any]:
+def _token_loads(
+    s: URLSafeTimedSerializer,
+    token: str,
+    kind: str,
+    max_age_s: int,
+) -> Dict[str, Any]:
     if not isinstance(token, str) or not TOKEN_RE.match(token):
         raise QuizDataError("Ungültiges Token-Format.")
     obj = s.loads(token, max_age=max_age_s)
@@ -232,7 +243,7 @@ def _make_question_payload(runp: Dict[str, Any]) -> Dict[str, Any]:
     q_idx = order[pos]
     q = QUIZ_LEVELS[lvl - 1]["questions"][q_idx]
 
-    perm = _shuffle_perm(3)  # always shuffle answers
+    perm = _shuffle_perm(3)  # always shuffle answers (also on resume)
     options = [{"id": f"opt-{j}", "text": q["answers"][perm[j]]} for j in range(3)]
     qpayload = {
         "rid": runp["rid"],
@@ -261,8 +272,8 @@ def _compute_correct_id(qp: Dict[str, Any]) -> str:
 
 def _validate_run_and_qid(run_token: str, qid: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     try:
-        runp = _token_loads(SERIALIZER, run_token, "run")
-        qp = _token_loads(SERIALIZER, qid, "qid")
+        runp = _token_loads(SERIALIZER, run_token, "run", max_age_s=RUN_TOKEN_MAX_AGE_S)
+        qp = _token_loads(SERIALIZER, qid, "qid", max_age_s=QID_TOKEN_MAX_AGE_S)
     except SignatureExpired as e:
         raise QuizDataError("Token ist abgelaufen. Bitte starte das Level neu.") from e
     except BadSignature as e:
@@ -297,6 +308,18 @@ def _update_run_token(runp: Dict[str, Any]) -> str:
     return _token_dumps(SERIALIZER, "run", runp)
 
 
+def _summary_from_run(runp: Dict[str, Any]) -> Dict[str, Any]:
+    duration_s = max(0, int(time.time()) - int(runp.get("t0", int(time.time()))))
+    accuracy = float(runp["correct_n"]) / float(QUESTIONS_PER_LEVEL)
+    return {
+        "level": runp["lvl"],
+        "score": runp["score"],
+        "accuracy": accuracy,
+        "best_streak": runp["best"],
+        "duration_s": duration_s,
+    }
+
+
 # ------------------------------------------------------------
 # 4) ROUTES
 # ------------------------------------------------------------
@@ -310,6 +333,7 @@ def index():
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="theme-color" content="#0b0f19"/>
+  <meta name="robots" content="noindex,nofollow"/>
   <title>{{ page_title }}</title>
   <style>
   :root{
@@ -375,42 +399,17 @@ def index():
     background: linear-gradient(135deg, var(--primary), var(--primary2));
     box-shadow: 0 10px 25px rgba(110,168,254,.25);
   }
-    /* Dropdown – minimal, nutzt deine Variablen + .card/.btn Styles */
-  .nav-dropdown{
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-  }
 
+  /* Dropdown */
+  .nav-dropdown{ position: relative; display: inline-flex; align-items: center; }
   .nav-dropbtn{
-    /* Stile zurücksetzen, um .btn zu überschreiben und an .nav a anzupassen */
-    background: none;
-    border: none;
-    padding: 0;
-    margin: 0;
-    font-family: inherit;
-    
-    /* Stile von .nav a übernehmen */
-    color: var(--muted);
-    text-decoration: none;
-    font-weight: 600;
-    
-    /* Layout-Anpassung, falls nötig */
-    display: inline-flex;
-    align-items: center;
-    gap: 8px; /* Abstand für den Pfeil */
-    cursor: pointer;
-    height: 100%;
+    background: none; border: none; padding: 0; margin: 0; font-family: inherit;
+    color: var(--muted); text-decoration: none; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 8px;
+    cursor: pointer; height: 100%;
   }
-  .nav-dropbtn:hover{
-    color: var(--text);
-    transform: none;
-  }
-
-  .nav-caret{
-    font-size: .9em;
-    opacity: 1;
-  }
+  .nav-dropbtn:hover{ color: var(--text); transform: none; }
+  .nav-caret{ font-size: .9em; opacity: 1; }
 
   .nav-menu{
     position: absolute;
@@ -419,14 +418,7 @@ def index():
     min-width: 240px;
     padding: 10px;
     z-index: 6000;
-
-    /* .card bringt bereits Border/Radius/Shadow; wir ergänzen nur Hintergrund-Konsistenz */
-    background: rgba(17, 26, 46, 1);
     backdrop-filter: blur(10px);
-  }
-
-  [data-theme="light"] .nav-menu{
-    opacity: 0;
   }
 
   .nav-menu a{
@@ -437,20 +429,12 @@ def index():
     color: var(--text);
     font-weight: 650;
   }
+  .nav-menu a:hover{ background: rgba(110,168,254,.12); }
 
-  .nav-menu a:hover{
-    background: rgba(110,168,254,.12);
-  }
-
-  .nav{display:flex; gap:16px; flex-wrap:wrap}
-  .nav a{color:var(--muted); text-decoration:none; font-weight:600}
-  .nav a:hover{color:var(--text)}
-  
+  /* --- Buttons / misc --- */
   .header-actions{display:flex; gap:10px; align-items:center}
   .header-note{
-    display:flex;
-    align-items:center;
-    gap:8px;
+    display:flex; align-items:center; gap:8px;
     padding:8px 10px;
     border-radius:12px;
     border:1px solid var(--border);
@@ -461,45 +445,32 @@ def index():
     line-height: 1;
     white-space: nowrap;
   }
-
-  [data-theme="light"] .header-note{
-    background: rgba(17,24,39,.03);
-  }
-
+  [data-theme="light"] .header-note{ background: rgba(17,24,39,.03); }
   .header-note__label{
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    font-weight: 900;
-    color: var(--muted);
+    letter-spacing: .06em; text-transform: uppercase;
+    font-weight: 900; color: var(--muted);
   }
-
   .header-note__mail{
     color: var(--text);
     text-decoration: none;
     font-weight: 850;
   }
+  .header-note__mail:hover{ text-decoration: underline; }
+  @media (max-width: 720px){ .header-note__label{ display:none; } }
 
-  .header-note__mail:hover{
-    text-decoration: underline;
-  }
-
-  /* Mobile: Label ausblenden, nur Mail zeigen */
-  @media (max-width: 720px){
-    .header-note__label{ display:none; }
+ 
+  .header-inner{
+    padding-left: 6px;   /* addiert sich zum container padding */
+    padding-right: 6px;
   }
 
   .btn{
     display:inline-flex; align-items:center; justify-content:center;
-    gap:8px;
-    padding:10px 14px;
-    border-radius:12px;
-    border:1px solid transparent;
-    text-decoration:none;
-    font-weight:700;
-    color:var(--text);
-    background: transparent;
-    cursor:pointer;
-    user-select:none;
+    gap:8px; padding:5px 7px;
+    border-radius:12px; border:1px solid transparent;
+    text-decoration:none; font-weight:700;
+    color:var(--text); background: transparent;
+    cursor:pointer; user-select:none;
   }
   .btn:focus{outline:2px solid var(--focus); outline-offset:2px}
   .btn-primary{
@@ -522,15 +493,6 @@ def index():
   /* --- Quiz --- */
   main{padding:28px 0 54px;}
   .hero{ padding: 10px 0 16px; }
-  .kicker{
-    margin:0 0 10px;
-    display:inline-block;
-    font-weight:800;
-    letter-spacing:.08em;
-    text-transform:uppercase;
-    color:var(--muted);
-    font-size:12px;
-  }
   h1{margin:0 0 10px; font-size:38px; line-height:1.1}
   @media (max-width: 520px){ h1{font-size:32px} }
   .lead{margin:0; color:var(--muted); font-size:15px; line-height:1.6}
@@ -547,15 +509,26 @@ def index():
   .card{
     border:1px solid var(--border);
     border-radius: var(--radius);
-    background: rgba(255,255,255,);
     padding:16px;
     box-shadow: var(--shadow);
     transition: transform .12s ease, border-color .12s ease;
+    background: rgba(255,255,255,.04);
   }
   [data-theme="light"] .card{ background: rgba(255,255,255,.92); }
   .card:hover{ transform: translateY(-2px); border-color: rgba(110,168,254,.35); }
   .card-title{font-weight:900; font-size:16px; margin:0 0 8px}
   .card-desc{color:var(--muted); margin:0 0 12px; line-height:1.55}
+
+  /* Dropdown menu background fix */
+  #servicesMenu.nav-menu{
+    background: var(--card);
+    backdrop-filter: none;
+  }
+  #servicesMenu{ color: var(--text); }
+  #servicesMenu.nav-menu a:focus{
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 
   .level-card{ display:flex; flex-direction:column; gap:12px; }
   .level-meta{
@@ -566,23 +539,44 @@ def index():
     border:1px solid var(--border);
     background: rgba(255,255,255,.04);
     border-radius:999px;
-    padding:6px 10px;
-    font-weight:850;
+    padding:5px 9px;
+    font-weight:800;
     color: var(--muted);
     display:inline-flex;
     align-items:center;
-    gap:8px;
+    gap:6px;
   }
   [data-theme="light"] .pill{ background: rgba(17,24,39,.03); }
   .lock{ opacity:.9; font-weight:900; }
-  .level-btn{ width:100%; }
-  .level-btn[disabled]{ opacity:.6; cursor:not-allowed; transform:none; }
-
+  @media (max-width: 640px){
+    .pill{ padding: 4px 8px; font-size: 11px; }
+    .pill-best{ display:none !important; }
+  }
   .quiz-wrap{ display:none; margin-top: 18px; }
   .quiz-grid{ display:grid; grid-template-columns: 1fr; gap: var(--gap); }
   .quiz-card{ position:relative; overflow:hidden; }
+  /* Antworten im Quiz größer/gewichtiger – ohne andere Buttons zu ändern */
+  .quiz-card .option-btn{
+    font-size: clamp(13px, 1.2vw, 16px);
+    line-height: 1.25;
+    padding: 12px 14px;
+    min-height: 48px;           /* bessere Tap-Targets */
+  }
+
+  /* optional: etwas mehr Luft zwischen den Antworten */
+  .quiz-card .options{
+    gap: 12px;
+  }
+  @media (max-width: 640px){
+    .quiz-card .option-btn{
+      font-size: 14px;
+      padding: 13px 14px;
+      min-height: 52px;
+    }
+  }
   .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .stats{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
   .badge{
     border:1px solid var(--border);
     border-radius:999px;
@@ -595,7 +589,19 @@ def index():
     letter-spacing: .06em;
   }
   [data-theme="light"] .badge{ background: rgba(17,24,39,.02); }
-
+  /* semantische Tönung */
+  .badge[data-diff="easy"]{
+    border-color: rgba(34,197,94,.45);
+    background: rgba(34,197,94,.12);
+  }
+  .badge[data-diff="medium"]{
+    border-color: rgba(245,158,11,.45);
+    background: rgba(245,158,11,.12);
+  }
+  .badge[data-diff="hard"]{
+    border-color: rgba(168,85,247,.45);      /* violett */
+    background: rgba(168,85,247,.12);
+  }
   .progress{
     height: 12px;
     border-radius: 999px;
@@ -613,7 +619,7 @@ def index():
   .question{
     margin-top: 12px;
     font-weight: 900;
-    font-size: 18px;
+    font-size: 20px;
     line-height: 1.45;
   }
 
@@ -754,13 +760,8 @@ def index():
     pointer-events:none;
     transition: opacity .18s ease;
   }
-  [data-theme="light"] .answer-overlay{
-    background: rgba(246,247,251,.72);
-  }
-  .answer-overlay.show{
-    opacity:1;
-    pointer-events:auto;
-  }
+  [data-theme="light"] .answer-overlay{ background: rgba(246,247,251,.72); }
+  .answer-overlay.show{ opacity:1; pointer-events:auto; }
   .overlay-label{
     border:1px solid var(--border);
     border-radius: 24px;
@@ -775,9 +776,7 @@ def index():
     line-height: 1.0;
     color: var(--text);
   }
-  [data-theme="light"] .overlay-label{
-    background: rgba(255,255,255,.90);
-  }
+  [data-theme="light"] .overlay-label{ background: rgba(255,255,255,.90); }
   .overlay-label.ok{
     border-color: rgba(34,197,94,.50);
     box-shadow: 0 0 0 8px rgba(34,197,94,.10), var(--shadow);
@@ -794,6 +793,31 @@ def index():
   .overlay-label.pop{ animation: pop .48s ease; }
 
   .error-banner{ margin-top: 18px; }
+
+  body.in-quiz .hero .lead{
+    display:none;
+  }
+  .site-footer{
+    margin-top: 32px;
+    padding: 18px 0 26px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .site-footer a{ color: var(--text); text-decoration: none; }
+  .site-footer a:hover{ text-decoration: underline; }
+
+  .footer-title{
+    font-weight: 900;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 6px;
+  }
+  .footer-text{ margin: 0 0 8px; }
+  .footer-text:last-child{ margin-bottom: 0; }
+
   </style>
 </head>
 <body>
@@ -833,7 +857,6 @@ def index():
           <a class="header-note__mail" href="mailto:info@data-tales.dev">info@data-tales.dev</a>
         </div>
 
-        
         <button class="btn btn-ghost" id="themeToggle" type="button" aria-label="Theme umschalten">
           <span aria-hidden="true" id="themeIcon">☾</span>
           <span class="sr-only">Theme umschalten</span>
@@ -845,7 +868,6 @@ def index():
   <main id="main">
     <section class="hero">
       <div class="container">
-        <span class="kicker">Quiz Service</span>
         <h1>{{ page_h1 }}</h1>
         <p class="lead">{{ page_subtitle }}</p>
 
@@ -866,7 +888,7 @@ def index():
                   <span class="pill">Band <strong id="uiLevel">1</strong></span>
                   <span class="pill">Score <strong id="uiScore">0</strong></span>
                   <span class="pill">Streak <strong id="uiStreak">0</strong></span>
-                  <span class="pill">Best <strong id="uiBest">0</strong></span>
+                  <span class="pill pill-best">Best <strong id="uiBest">0</strong></span>
                 </div>
                 <div class="badge" id="uiDiff">easy</div>
               </div>
@@ -874,7 +896,6 @@ def index():
               <div style="margin-top:12px;">
                 <div class="row" style="align-items:flex-end;">
                   <div style="color:var(--muted); font-weight:850;">Fortschritt: <span id="uiPos">1</span>/30</div>
-                  <div style="color:var(--muted); font-weight:850;">Multiplikator: <span id="uiMul">x1.0</span></div>
                 </div>
                 <div class="progress" aria-label="Progress">
                   <div id="uiBar"></div>
@@ -882,7 +903,6 @@ def index():
               </div>
 
               <div class="question" id="uiQuestion">...</div>
-
               <div class="options" id="uiOptions"></div>
 
               <div class="spellbar" aria-label="Zauber">
@@ -917,6 +937,22 @@ def index():
     </section>
   </main>
 
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-title">Hinweis</div>
+        <p class="footer-text">
+          Inoffizielles Fan-Projekt. Keine Verbindung zu Warner Bros. Discovery, Wizarding World Digital oder J.K. Rowling.
+          Alle Marken- und Urheberrechte an genannten Begriffen/Elementen liegen bei den jeweiligen Rechteinhabern.
+        </p>
+        <p class="footer-text">
+          Hinweise / Removal-Requests:
+          <a href="mailto:info@data-tales.dev">info@data-tales.dev</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+
   <div class="toast" id="toast"></div>
 
   <!-- 3-2-1 / Verdict overlay -->
@@ -924,7 +960,10 @@ def index():
     <div class="overlay-label" id="overlayLabel">3</div>
   </div>
 
+
+
 <script>
+
 (function(){
   const dd = document.querySelector('[data-dropdown]');
   if(!dd) return;
@@ -958,19 +997,17 @@ def index():
     if(e.key === 'Escape') setOpen(false);
   });
 
-  // Wenn per Tab aus dem Dropdown rausnavigiert wird: schließen
   dd.addEventListener('focusout', () => {
     requestAnimationFrame(() => {
       if(!dd.contains(document.activeElement)) setOpen(false);
     });
   });
 
-  // Initial geschlossen
   setOpen(false);
 })();
 
 (() => {
-  // --- Theme Toggle (Landing-like) ---
+  // --- Theme Toggle ---
   const themeKey = "theme";
   const root = document.documentElement;
   const themeToggle = document.getElementById("themeToggle");
@@ -1033,8 +1070,49 @@ def index():
   // --- constants (JS side) ---
   const CHOICE_RE = /^opt-[0-2]$/;
 
-  // --- local progress ---
+  // --- local progress / stats (unlocked levels etc.) ---
   const PROG_KEY = "hpQuizProgress.v1";
+
+  // --- NEW: Persist in-progress runs across page leave / back-to-levels ---
+  const RUNS_KEY = "hpQuizRuns.v1";             // map { "<level>": { run: "<token>", ts: <ms> } }
+  const LAST_RUN_LEVEL_KEY = "hpQuizLastRunLevel.v1";
+  const UI_STATE_KEY = "hpQuizUiState.v1";      // "quiz" | "levels"
+
+  function loadRuns(){
+    try{
+      const obj = JSON.parse(localStorage.getItem(RUNS_KEY) || "{}");
+      const runs = (obj && typeof obj === "object" && obj.runs && typeof obj.runs === "object") ? obj.runs : {};
+      return runs;
+    }catch(_e){
+      return {};
+    }
+  }
+  function saveRuns(runs){
+    localStorage.setItem(RUNS_KEY, JSON.stringify({runs}));
+  }
+  function getRun(level){
+    const runs = loadRuns();
+    const x = runs[String(level)];
+    return x && typeof x.run === "string" ? x.run : null;
+  }
+  function setRun(level, runToken){
+    const runs = loadRuns();
+    runs[String(level)] = { run: runToken, ts: Date.now() };
+    saveRuns(runs);
+    localStorage.setItem(LAST_RUN_LEVEL_KEY, String(level));
+  }
+  function clearRun(level){
+    const runs = loadRuns();
+    delete runs[String(level)];
+    saveRuns(runs);
+  }
+  function loadUIState(){
+    return localStorage.getItem(UI_STATE_KEY) || "levels";
+  }
+  function saveUIState(s){
+    localStorage.setItem(UI_STATE_KEY, s);
+  }
+
   function loadProg(){
     try{
       const p = JSON.parse(localStorage.getItem(PROG_KEY) || "{}");
@@ -1086,21 +1164,31 @@ def index():
     overlayLabel.classList.remove("ok","bad","pop");
     if(variant === "ok") overlayLabel.classList.add("ok");
     if(variant === "bad") overlayLabel.classList.add("bad");
-    // retrigger pop
     void overlayLabel.offsetWidth;
     overlayLabel.classList.add("pop");
   }
 
-  async function playCountdownAndVerdict(isCorrect){
+  function nextFrame(){
+    return new Promise(resolve => requestAnimationFrame(() => resolve()));
+  }
+  async function playCountdownAndVerdict(isCorrect, onStart){
     answerOverlay.classList.add("show");
     overlaySet("3", "");
+
+    // wichtig: einen Frame warten, damit das Overlay wirklich gezeichnet ist,
+    // erst dann UI (Haken/Kreuz) setzen
+    await nextFrame();
+    if (typeof onStart === "function") onStart();
+
     await sleep(650);
     overlaySet("2", "");
     await sleep(650);
     overlaySet("1", "");
     await sleep(650);
+
     overlaySet(isCorrect ? "RICHTIG" : "FALSCH", isCorrect ? "ok" : "bad");
     await sleep(900);
+
     answerOverlay.classList.remove("show");
   }
 
@@ -1112,7 +1200,6 @@ def index():
         b.classList.add("fade-out");
         setTimeout(() => { b.style.display = "none"; }, 240);
       }else{
-        // keep correct visible and stable
         b.style.display = "inline-flex";
       }
     }
@@ -1122,7 +1209,6 @@ def index():
   let levels = [];
   let currentLevel = 1;
 
-  // tokens/state from server
   let runToken = null;
   let qidToken = null;
   let locked = false;
@@ -1164,60 +1250,25 @@ def index():
     quizCard.classList.remove("confetti");
   }
 
-  function renderLevels(){
-    const p = loadProg();
-    levelGrid.innerHTML = "";
-    for(const lv of levels){
-      const isLocked = lv.level > p.unlockedMax;
-      const st = getStat(lv.level);
-      const card = document.createElement("div");
-      card.className = "card level-card";
-
-      const title = document.createElement("div");
-      title.className = "card-title";
-      title.textContent = `Band ${lv.level}`;
-
-      const desc = document.createElement("p");
-      desc.className = "card-desc";
-      desc.textContent = lv.title;
-
-      const meta = document.createElement("div");
-      meta.className = "level-meta";
-      meta.innerHTML = `
-        <span class="pill">Highscore <strong>${st.highscore}</strong></span>
-        <span class="pill">Best-Streak <strong>${st.bestStreak}</strong></span>
-        <span class="pill">Best-Acc <strong>${Math.round(st.bestAccuracy*100)}%</strong></span>
-      `;
-
-      const btn = document.createElement("button");
-      btn.className = "btn btn-primary level-btn";
-      btn.type = "button";
-      btn.disabled = isLocked;
-      btn.innerHTML = isLocked ? `<span class="lock">🔒 Gesperrt</span>` : "Starten";
-      btn.addEventListener("click", () => startLevel(lv.level));
-
-      card.appendChild(title);
-      card.appendChild(desc);
-      card.appendChild(meta);
-      card.appendChild(btn);
-      levelGrid.appendChild(card);
-    }
-  }
-
   function showLevels(){
+    document.body.classList.remove("in-quiz");
     levelWrap.style.display = "block";
     quizWrap.style.display = "none";
     resultCard.style.display = "none";
+    saveUIState("levels");
   }
 
   function showQuiz(){
+    document.body.classList.add("in-quiz");
     levelWrap.style.display = "none";
     quizWrap.style.display = "block";
     resultCard.style.display = "none";
+    saveUIState("quiz");
   }
 
   function showResult(){
     resultCard.style.display = "block";
+    saveUIState("levels"); // Ergebnis ist eher "Meta", kein laufender Screen
   }
 
   function updateHUD(state){
@@ -1229,7 +1280,7 @@ def index():
     scCount.textContent = state.spells.shake_correct;
 
     const mul = multiplierFromStreak(state.streak);
-    uiMul.textContent = `x${mul.toFixed(1)}`;
+    if (uiMul) uiMul.textContent = `x${mul.toFixed(1)}`;
 
     spellRemove.disabled = state.spells.remove_wrong <= 0 || locked;
     spellShake.disabled = state.spells.shake_correct <= 0 || locked;
@@ -1243,6 +1294,8 @@ def index():
     resetQuizUI();
     qidToken = q.qid;
     uiDiff.textContent = q.difficulty;
+    uiDiff.dataset.diff = q.difficulty; // setzt data-diff="hard"
+
     uiQuestion.textContent = q.text;
 
     uiOptions.innerHTML = "";
@@ -1296,18 +1349,132 @@ def index():
     setTimeout(() => b.classList.remove("shake"), 820);
   }
 
-  async function startLevel(level){
+  function persistCurrentRun(){
+    if(runToken && currentLevel){
+      setRun(currentLevel, runToken);
+    }
+  }
+
+  // NEW: Resume existing run for a level (server validates + returns current question)
+  async function resumeLevel(level){
+    const saved = getRun(level);
+    if(!saved){
+      toastMsg("Kein gespeicherter Run", "Starte das Level neu.");
+      return;
+    }
+    showQuiz();
+    try{
+      const res = await api("POST", "/api/run/resume", {run: saved});
+      runToken = res.updated_run;
+      currentLevel = res.state.level;
+      setRun(currentLevel, runToken);
+
+      updateHUD(res.state);
+
+      if(res.done){
+        finishRun(res.summary, res.state);
+        return;
+      }
+
+      renderQuestion(res.question);
+      toastMsg(`Fortgesetzt: Band ${currentLevel}`, `Frage ${res.state.pos + 1}/30`);
+    }catch(e){
+      clearRun(level);
+      renderLevels();
+      showLevels();
+      toastMsg("Fortsetzen nicht möglich", e.message || "Run ungültig/abgelaufen. Bitte neu starten.");
+    }
+  }
+
+  // NEW: Force new run (clears saved run for that level)
+  async function startLevelNew(level){
+    clearRun(level);
     currentLevel = level;
     showQuiz();
     try{
       const res = await api("POST", "/api/run/start", {level});
       runToken = res.run;
+      setRun(level, runToken);
+
       updateHUD(res.state);
       renderQuestion(res.question);
-      toastMsg(`Band ${level} gestartet`, "30 Fragen. Viel Erfolg.");
+      toastMsg(`Band ${level} gestartet`, "Fortschritt wird automatisch gespeichert.");
     }catch(e){
       showError(e.message || "Start fehlgeschlagen.");
       showLevels();
+    }
+  }
+
+  function renderLevels(){
+    const p = loadProg();
+    levelGrid.innerHTML = "";
+
+    for(const lv of levels){
+      const activeRun = getRun(lv.level);
+      // Wenn ein Run existiert, behandeln wir das Level als "zugänglich" (auch wenn unlockedMax lokal kaputt ist)
+      const isLocked = !activeRun && (lv.level > p.unlockedMax);
+
+      const st = getStat(lv.level);
+      const card = document.createElement("div");
+      card.className = "card level-card";
+
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.textContent = `Band ${lv.level}`;
+
+      const desc = document.createElement("p");
+      desc.className = "card-desc";
+      desc.textContent = lv.title;
+
+      const meta = document.createElement("div");
+      meta.className = "level-meta";
+
+      const extra = activeRun ? `<span class="pill">Run gespeichert</span>` : ``;
+      meta.innerHTML = `
+        <span class="pill">Highscore <strong>${st.highscore}</strong></span>
+        <span class="pill">Best-Streak <strong>${st.bestStreak}</strong></span>
+        <span class="pill">Best-Acc <strong>${Math.round(st.bestAccuracy*100)}%</strong></span>
+        ${extra}
+      `;
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "10px";
+      actions.style.flexWrap = "wrap";
+
+      const primary = document.createElement("button");
+      primary.className = "btn btn-primary";
+      primary.type = "button";
+
+      if(isLocked){
+        primary.disabled = true;
+        primary.innerHTML = `<span class="lock">🔒 Gesperrt</span>`;
+      }else{
+        if(activeRun){
+          primary.textContent = "Fortsetzen";
+          primary.addEventListener("click", () => resumeLevel(lv.level));
+        }else{
+          primary.textContent = "Starten";
+          primary.addEventListener("click", () => startLevelNew(lv.level));
+        }
+      }
+
+      actions.appendChild(primary);
+
+      if(activeRun && !isLocked){
+        const restart = document.createElement("button");
+        restart.className = "btn btn-secondary";
+        restart.type = "button";
+        restart.textContent = "Neu starten";
+        restart.addEventListener("click", () => startLevelNew(lv.level));
+        actions.appendChild(restart);
+      }
+
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(meta);
+      card.appendChild(actions);
+      levelGrid.appendChild(card);
     }
   }
 
@@ -1316,7 +1483,7 @@ def index():
   // 2) show big 3-2-1 + Richtig/Falsch overlay animation
   // 3) hide the two wrong answers
   // 4) keep correct answer visible for 4 seconds
-  // 5) auto-advance to next question (or show result)
+  // 5) auto-advance (or show result)
   async function onChoose(choiceId){
     if(locked) return;
     if(!CHOICE_RE.test(choiceId)) return;
@@ -1324,30 +1491,26 @@ def index():
     locked = true;
     spellRemove.disabled = true;
     spellShake.disabled = true;
-    btnNext.style.display = "none"; // no manual "Weiter" in this mode
+    btnNext.style.display = "none";
 
     try{
       const res = await api("POST", "/api/run/answer", {run: runToken, qid: qidToken, choice_id: choiceId});
       runToken = res.updated_run;
+      setRun(currentLevel, runToken); // persist updated run immediately
+
       lastCorrectId = res.correct_id;
 
-      // Apply correctness styling immediately (so result is consistent with overlay)
-      setOptionState({correctId: res.correct_id, chosenId: choiceId});
-      updateHUD(res.state);
-
-      // 3-2-1 + verdict overlay
-      await playCountdownAndVerdict(!!res.correct);
-
-      // Hide wrong answers, keep correct visible
+      await playCountdownAndVerdict(!!res.correct, () => {
+        setOptionState({correctId: res.correct_id, chosenId: choiceId});
+        updateHUD(res.state);
+      });
       fadeOutAndHideWrong(res.correct_id);
 
-      // Optional micro reward
       if(res.correct && (res.state.streak === 5 || res.state.streak === 10 || res.state.streak === 15 || res.state.streak === 20 || res.state.streak === 25)){
         quizCard.classList.add("confetti");
         setTimeout(() => quizCard.classList.remove("confetti"), 950);
       }
 
-      // Keep the correct answer visible for 4 seconds, then advance
       if(res.done){
         setTimeout(() => {
           finishRun(res.summary, res.state);
@@ -1356,6 +1519,7 @@ def index():
       }
 
       pendingNext = res.next_question;
+
       setTimeout(() => {
         renderQuestion(pendingNext);
         locked = false;
@@ -1372,6 +1536,7 @@ def index():
   }
 
   function finishRun(summary, state){
+    // persist stats + unlock (>= 70% accuracy)
     const acc = Number(summary.accuracy || 0);
     const sc = Number(summary.score || 0);
     const best = Number(summary.best_streak || 0);
@@ -1389,6 +1554,9 @@ def index():
       saveProg(p);
       unlockedNow = true;
     }
+
+    // IMPORTANT: run is done -> remove persisted in-progress run
+    clearRun(state.level);
 
     const secs = Number(summary.duration_s || 0);
     const mm = Math.floor(secs / 60);
@@ -1420,7 +1588,7 @@ def index():
   }
 
   btnNext.addEventListener("click", () => {
-    // kept for compatibility; in this mode we auto-advance
+    // compatibility (auto-advance mode uses no manual next)
     if(!pendingNext) return;
     renderQuestion(pendingNext);
     locked = false;
@@ -1429,19 +1597,27 @@ def index():
     spellShake.disabled = false;
   });
 
+  // CHANGED: Back-to-levels must NOT drop run; it should persist.
   btnBack.addEventListener("click", () => {
-    runToken = null;
-    qidToken = null;
+    persistCurrentRun();
+    renderLevels();
+    showLevels();
+    toastMsg("Fortschritt gespeichert", "Du kannst jederzeit fortsetzen.");
+  });
+
+  // Nochmal: always start new run
+  btnAgain.addEventListener("click", () => startLevelNew(currentLevel));
+
+  btnResultBack.addEventListener("click", () => {
+    renderLevels();
     showLevels();
   });
 
-  btnAgain.addEventListener("click", () => startLevel(currentLevel));
-  btnResultBack.addEventListener("click", showLevels);
   btnNextLevel.addEventListener("click", () => {
     const next = Math.min(7, currentLevel + 1);
     const p = loadProg();
     if(next <= p.unlockedMax){
-      startLevel(next);
+      startLevelNew(next);
     }else{
       toastMsg("Gesperrt", "Dieses Level ist noch nicht freigeschaltet.");
     }
@@ -1452,6 +1628,8 @@ def index():
     try{
       const res = await api("POST", "/api/run/spell/remove-wrong", {run: runToken, qid: qidToken});
       runToken = res.updated_run;
+      setRun(currentLevel, runToken);
+
       updateHUD(res.state);
       if(res.remove_id && !removedSet.has(res.remove_id)){
         removedSet.add(res.remove_id);
@@ -1468,6 +1646,8 @@ def index():
     try{
       const res = await api("POST", "/api/run/spell/shake-correct", {run: runToken, qid: qidToken});
       runToken = res.updated_run;
+      setRun(currentLevel, runToken);
+
       updateHUD(res.state);
       if(res.correct_id){
         shakeOption(res.correct_id);
@@ -1475,6 +1655,16 @@ def index():
       toastMsg("Wahrheitsflackern", "Die richtige Antwort zuckt kurz.");
     }catch(e){
       toastMsg("Zauber fehlgeschlagen", e.message || "Nicht möglich.");
+    }
+  });
+
+  // Persist run on leave / background (mobile-friendly)
+  window.addEventListener("beforeunload", () => {
+    try{ persistCurrentRun(); }catch(_e){}
+  });
+  document.addEventListener("visibilitychange", () => {
+    if(document.visibilityState === "hidden"){
+      try{ persistCurrentRun(); }catch(_e){}
     }
   });
 
@@ -1487,7 +1677,21 @@ def index():
         throw new Error("Keine Levels verfügbar.");
       }
       renderLevels();
+
+      // Default: show levels first
       showLevels();
+
+      // If user was previously in quiz view, auto-resume last run
+      const uiState = loadUIState();
+      const lastLv = Number(localStorage.getItem(LAST_RUN_LEVEL_KEY) || "0");
+      if(uiState === "quiz" && lastLv >= 1 && lastLv <= 7 && getRun(lastLv)){
+        // auto resume
+        await resumeLevel(lastLv);
+      }else if(lastLv >= 1 && lastLv <= 7 && getRun(lastLv)){
+        // not auto-resume, but hint
+        toastMsg("Run gefunden", `Band ${lastLv} kann fortgesetzt werden.`);
+      }
+
     }catch(e){
       showError(e.message || "Quizdaten konnten nicht geladen werden.");
       showLevels();
@@ -1534,6 +1738,71 @@ def api_levels():
         return jsonify({"ok": False, "error": QUIZ_ERROR}), 500
     levels = [{"level": lv["level"], "title": lv["title"], "questions": QUESTIONS_PER_LEVEL} for lv in QUIZ_LEVELS]
     return jsonify({"ok": True, "levels": levels})
+
+
+# NEW: Resume endpoint to continue saved runs across page leave / back-to-levels
+@app.post("/api/run/resume")
+def api_run_resume():
+    if QUIZ_ERROR:
+        return _json_error(QUIZ_ERROR, 500)
+
+    try:
+        body = request.get_json(force=True, silent=False) or {}
+    except Exception:
+        return _json_error("Ungültiger Request Body (JSON erwartet).", 400)
+
+    run_token = body.get("run")
+    if not isinstance(run_token, str):
+        return _json_error("run ist erforderlich.", 400)
+
+    try:
+        runp = _token_loads(SERIALIZER, run_token, "run", max_age_s=RUN_TOKEN_MAX_AGE_S)
+
+        needed = ("rid", "lvl", "order", "pos", "score", "streak", "best", "spells", "correct_n", "t0", "cur")
+        for k in needed:
+            if k not in runp:
+                raise QuizDataError("Run-Token ist unvollständig. Bitte starte das Level neu.")
+
+        if not isinstance(runp["order"], list) or len(runp["order"]) != QUESTIONS_PER_LEVEL:
+            raise QuizDataError("Run-Token ist ungültig (order).")
+        if runp["pos"] < 0 or runp["pos"] > QUESTIONS_PER_LEVEL:
+            raise QuizDataError("Run-Token ist ungültig (pos).")
+
+        # Re-issue token to refresh timestamp (extends usability)
+        updated_run = _update_run_token(runp)
+        state = _state_from_run(runp)
+
+        done = int(runp["pos"]) >= QUESTIONS_PER_LEVEL
+        if done:
+            return jsonify(
+                {
+                    "ok": True,
+                    "done": True,
+                    "updated_run": updated_run,
+                    "state": state,
+                    "summary": _summary_from_run(runp),
+                }
+            )
+
+        q = _make_question_payload(runp)
+        return jsonify(
+            {
+                "ok": True,
+                "done": False,
+                "updated_run": updated_run,
+                "state": state,
+                "question": q,
+            }
+        )
+
+    except QuizDataError as e:
+        return _json_error(str(e), 400)
+    except SignatureExpired:
+        return _json_error("Token ist abgelaufen. Bitte starte das Level neu.", 400)
+    except BadSignature:
+        return _json_error("Token ist ungültig. Bitte starte das Level neu.", 400)
+    except Exception:
+        return _json_error("Unerwarteter Fehler beim Fortsetzen des Runs.", 500)
 
 
 @app.post("/api/run/start")
@@ -1627,22 +1896,29 @@ def api_run_answer():
         state = _state_from_run(runp)
 
         if done:
-            duration_s = max(0, int(time.time()) - int(runp.get("t0", int(time.time()))))
-            accuracy = float(runp["correct_n"]) / float(QUESTIONS_PER_LEVEL)
-            summary = {
-                "level": runp["lvl"],
-                "score": runp["score"],
-                "accuracy": accuracy,
-                "best_streak": runp["best"],
-                "duration_s": duration_s,
-            }
             return jsonify(
-                {"ok": True, "correct": correct, "correct_id": correct_id, "updated_run": updated_run, "state": state, "done": True, "summary": summary}
+                {
+                    "ok": True,
+                    "correct": correct,
+                    "correct_id": correct_id,
+                    "updated_run": updated_run,
+                    "state": state,
+                    "done": True,
+                    "summary": _summary_from_run(runp),
+                }
             )
 
         next_q = _make_question_payload(runp)
         return jsonify(
-            {"ok": True, "correct": correct, "correct_id": correct_id, "updated_run": updated_run, "state": state, "done": False, "next_question": next_q}
+            {
+                "ok": True,
+                "correct": correct,
+                "correct_id": correct_id,
+                "updated_run": updated_run,
+                "state": state,
+                "done": False,
+                "next_question": next_q,
+            }
         )
 
     except QuizDataError as e:
@@ -1754,4 +2030,4 @@ def api_spell_shake_correct():
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8080"))
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="0.0.0.0", port=port, debug=False)
