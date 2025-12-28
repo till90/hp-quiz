@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""
+API:
+- GET /api/health                      -> Überprüft den Zustand des Dienstes
+- GET /api/levels                      -> Ruft die verfügbaren Quiz-Level ab
+- POST /api/run/start                   -> Startet einen neuen Quiz-Durchlauf
+- POST /api/run/resume                  -> Setzt einen unterbrochenen Quiz-Durchlauf fort
+- POST /api/run/answer                  -> Übermittelt eine Antwort auf eine Frage
+- POST /api/run/spell/remove-wrong      -> Wendet einen Zauber an, um eine falsche Antwort zu entfernen
+- POST /api/run/spell/shake-correct     -> Wendet einen Zauber an, um die richtige Antwort anzuzeigen
+"""
 
 import hashlib
 import json
